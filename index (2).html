@@ -105,6 +105,25 @@ textarea{min-height:90px;resize:vertical}
 .filtros{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
 .filtros input{flex:1;min-width:200px}
 
+.aviso-acceso{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:.75rem 1rem;margin-bottom:1rem;background:#FFF8E6;border:1px solid var(--amber);border-left:4px solid var(--amber);border-radius:var(--r);font-size:.92rem}
+.catalogo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1rem;margin-top:.5rem}
+.equipo-card{display:flex;flex-direction:column;justify-content:space-between;gap:.85rem;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:1.1rem;transition:border-color .15s,box-shadow .15s}
+.equipo-card:hover{border-color:var(--teal);box-shadow:0 3px 10px rgba(18,38,43,.07)}
+.equipo-card-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.equipo-codigo{font-variant-numeric:tabular-nums;font-weight:600;font-size:.85rem;letter-spacing:.03em;padding:.15rem .5rem;background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);color:var(--ink)}
+.equipo-titulo{margin:.55rem 0 .25rem;font-size:1.08rem;font-weight:600;color:var(--ink)}
+.equipo-lab{font-size:.9rem;color:var(--ink-soft);margin:0}
+.equipo-card-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--rule)}
+.tag-acceso{font-size:.78rem;font-weight:500;padding:.15rem .45rem;border-radius:var(--r);background:var(--bone);color:var(--ink-soft);border:1px solid var(--rule)}
+.tag-acceso.restringido{background:#FFF3D6;border-color:var(--amber);color:var(--ink)}
+
+.ficha-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:1rem;margin-bottom:1.25rem;border-bottom:1px solid var(--rule)}
+.ficha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:0}
+.ficha-dato{padding:.75rem .9rem;background:var(--bone);border:1px solid var(--rule);border-radius:var(--r)}
+.ficha-dato.ancho{grid-column:1/-1}
+.ficha-dato dt{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);margin-bottom:.25rem}
+.ficha-dato dd{margin:0;font-size:.98rem;color:var(--ink);white-space:pre-line}
+
 /* === CSS MODULO ISMAEL === */
 .notif-item.noleida .titulo{font-weight:600}
 .notif-item.noleida{background:rgba(217,154,30,.08)}
@@ -118,7 +137,7 @@ textarea{min-height:90px;resize:vertical}
 <nav id="navbar" aria-label="Navegación principal">
   <span class="marca">CICT<small>Gestión de equipos</small></span>
   <button data-nav="view-inicio" data-sesion>Inicio</button>
-  <button data-nav="view-catalogo" data-sesion>Catálogo</button>
+  <button data-nav="view-catalogo">Catálogo de Equipos</button>
   <button data-nav="view-reservas" data-sesion>Reservas</button>
   <button data-nav="view-incidencias" data-sesion>Incidencias</button>
   <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
@@ -199,9 +218,24 @@ textarea{min-height:90px;resize:vertical}
 <!-- === HTML MODULO ADRI: CATALOGO Y RESERVAS === -->
   <section class="view" id="view-catalogo">
     <div class="panel">
-      <div class="cabecera"><h1>Catálogo de equipos</h1></div>
-      <div class="filtros"><input id="filtro-equipos" type="search" placeholder="Buscar por nombre, código o laboratorio" aria-label="Buscar equipos"></div>
-      <ul class="registro" id="lista-equipos"></ul>
+      <div class="cabecera">
+        <h1>Catálogo de equipos</h1>
+        <span class="muted" id="catalogo-contador"></span>
+      </div>
+      <div id="aviso-catalogo-restringido" class="aviso-acceso" hidden>
+        <span>Estás navegando como visitante anónimo: se muestran únicamente los equipos de acceso público. Existen equipos de acceso restringido visibles solo tras iniciar sesión.</span>
+        <button type="button" class="btn mini sec" data-nav="view-login">Iniciar sesión</button>
+      </div>
+      <div class="filtros">
+        <input id="filtro-equipos" type="search" placeholder="Buscar por código, nombre o laboratorio asociado" aria-label="Buscar equipos">
+      </div>
+      <div class="catalogo-grid" id="lista-equipos" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-ficha-equipo">
+    <div class="panel" id="ficha-equipo-contenido">
+      <div class="vacio">Selecciona un equipo desde el catálogo para consultar su ficha técnica.</div>
     </div>
   </section>
 
@@ -500,10 +534,11 @@ async function iniciarApp() {
 })();
 
 // === JS MODULO ADRI ===
-// Catálogo y reservas. Dueño: Adri.
-const Adri = { equipos: [], reservas: [] };
+// Catálogo, ficha detallada y reservas. Dueño: Adri.
+const Adri = { equipos: [], reservas: [], equipoSeleccionadoId: null };
 (function moduloAdri() {
-  registrarVista('view-catalogo', { onEnter: cargarEquipos });
+  registrarVista('view-catalogo', { publica: true, onEnter: cargarEquipos });
+  registrarVista('view-ficha-equipo', { publica: true, onEnter: renderFichaEquipo });
   registrarVista('view-reservas', { requiereAprobada: true, onEnter: () => { rellenarSelectEquipos(); cargarReservas(); } });
 
   App.hooksLogin.push(async () => {
@@ -511,41 +546,197 @@ const Adri = { equipos: [], reservas: [] };
     suscribirTabla('equipos', 'equipos', () => cargarEquipos());
     suscribirTabla('reservas', 'reservas', () => cargarReservas(), `usuario_id=eq.${App.user.id}`);
   });
-  App.hooksLogout.push(() => { Adri.equipos = []; Adri.reservas = []; });
+  App.hooksLogout.push(() => {
+    Adri.equipos = [];
+    Adri.reservas = [];
+    Adri.equipoSeleccionadoId = null;
+    if (App.vistaActual === 'view-catalogo' || App.vistaActual === 'view-ficha-equipo') {
+      cargarEquipos();
+    }
+  });
 
-  const PILOTO = { disponible: ['ok', 'Disponible'], ocupado: ['warn', 'Ocupado'], bloqueado_mantenimiento: ['err', 'En mantenimiento'] };
+  const PILOTO = {
+    disponible: ['ok', 'Disponible'],
+    ocupado: ['warn', 'Ocupado'],
+    bloqueado_mantenimiento: ['err', 'Bloqueado/En Mantenimiento']
+  };
 
   async function cargarEquipos() {
-    const { data, error } = await db.from('equipos').select('*').order('codigo');
+    const esAnonimo = !App.user;
+    let query = db
+      .from('equipos')
+      .select('id,codigo,nombre,laboratorio,especificaciones,ubicacion_fisica,estado,acceso_publico,hora_apertura,hora_cierre')
+      .order('codigo', { ascending: true });
+
+    // RF-10: Visitante anónimo solo consulta equipos con acceso_publico = true
+    if (esAnonimo) {
+      query = query.eq('acceso_publico', true);
+    }
+
+    const { data, error } = await query;
     if (error) return manejarError(error, 'No se pudo cargar el catálogo');
-    Adri.equipos = data;
-    renderEquipos(); rellenarSelectEquipos();
+
+    Adri.equipos = esAnonimo ? (data || []).filter(eq => eq.acceso_publico === true) : (data || []);
+    renderEquipos();
+    rellenarSelectEquipos();
+    if (App.vistaActual === 'view-ficha-equipo') renderFichaEquipo();
     if (typeof Ismael !== 'undefined') Ismael.rellenarEquipos();
   }
 
   function renderEquipos() {
+    const esAnonimo = !App.user;
+    $('#aviso-catalogo-restringido').hidden = !esAnonimo;
+
     const q = $('#filtro-equipos').value.trim().toLowerCase();
-    const lista = Adri.equipos.filter(e => !q || [e.codigo, e.nombre, e.laboratorio].some(v => (v || '').toLowerCase().includes(q)));
-    const ul = $('#lista-equipos');
-    if (!lista.length) { ul.innerHTML = '<li class="vacio">No hay equipos que coincidan.</li>'; return; }
-    ul.innerHTML = lista.map(e => {
+    const lista = Adri.equipos.filter(e =>
+      !q || [e.codigo, e.nombre, e.laboratorio].some(v => (v || '').toLowerCase().includes(q))
+    );
+
+    const contador = $('#catalogo-contador');
+    if (contador) {
+      contador.textContent = `${lista.length} ${lista.length === 1 ? 'equipo visible' : 'equipos visibles'}`;
+    }
+
+    const grid = $('#lista-equipos');
+    if (!lista.length) {
+      grid.innerHTML = '<div class="vacio" style="grid-column:1/-1">No hay equipos disponibles que coincidan con la búsqueda.</div>';
+      return;
+    }
+
+    grid.innerHTML = lista.map(e => {
       const [clase, txt] = PILOTO[e.estado] || ['', e.estado];
-      const reservable = e.estado === 'disponible' && App.perfil?.estado_cuenta === 'aprobada';
-      return `<li>
-        <span class="codigo">${esc(e.codigo)}</span>
-        <div><strong>${esc(e.nombre)}</strong>
-          <div class="sub">${esc(e.laboratorio)} · ${esc(e.ubicacion_fisica)} · ${esc(String(e.hora_apertura).slice(0,5))}–${esc(String(e.hora_cierre).slice(0,5))}</div>
-          ${e.especificaciones ? `<div class="sub">${esc(e.especificaciones)}</div>` : ''}</div>
-        <div class="acciones" style="margin:0;align-items:center"><span class="piloto ${clase}">${esc(txt)}</span>
-          <button class="btn mini" data-reservar="${esc(e.id)}" ${reservable ? '' : 'disabled'}>Reservar</button></div></li>`;
+      const etiquetaAcceso = e.acceso_publico
+        ? '<span class="tag-acceso">Público</span>'
+        : '<span class="tag-acceso restringido">Restringido</span>';
+      return `<article class="equipo-card" data-equipo-id="${esc(e.id)}">
+        <div>
+          <div class="equipo-card-top">
+            <span class="equipo-codigo">${esc(e.codigo)}</span>
+            <span class="piloto ${clase}">${esc(txt)}</span>
+          </div>
+          <h2 class="equipo-titulo">${esc(e.nombre)}</h2>
+          <p class="equipo-lab">Laboratorio: <strong>${esc(e.laboratorio)}</strong></p>
+        </div>
+        <div class="equipo-card-footer">
+          ${etiquetaAcceso}
+          <button type="button" class="btn mini" data-ver-ficha="${esc(e.id)}">Ver Ficha Técnica</button>
+        </div>
+      </article>`;
     }).join('');
   }
 
+  async function abrirFichaEquipo(equipoId) {
+    Adri.equipoSeleccionadoId = equipoId;
+    if (!Adri.equipos.length) {
+      await cargarEquipos();
+    }
+    navigateTo('view-ficha-equipo');
+  }
+
+  function renderFichaEquipo() {
+    const contenedor = $('#ficha-equipo-contenido');
+    const equipo = Adri.equipos.find(e => e.id === Adri.equipoSeleccionadoId);
+
+    if (!equipo) {
+      contenedor.innerHTML = `
+        <div class="vacio">No se ha encontrado la ficha técnica del equipo solicitado o requiere iniciar sesión para visualizarlo.</div>
+        <div class="acciones"><button type="button" class="btn sec" data-volver-catalogo>Volver al catálogo</button></div>`;
+      return;
+    }
+
+    const [clase, txtEstado] = PILOTO[equipo.estado] || ['', equipo.estado];
+    const nivelAcceso = equipo.acceso_publico
+      ? 'Público (visible para cualquier visitante)'
+      : 'Restringido (visible únicamente para usuarios autenticados)';
+    const apertura = String(equipo.hora_apertura || '08:00').slice(0, 5);
+    const cierre = String(equipo.hora_cierre || '20:00').slice(0, 5);
+    const especificaciones = equipo.especificaciones && equipo.especificaciones.trim()
+      ? equipo.especificaciones
+      : 'Sin especificaciones técnicas adicionales registradas.';
+
+    contenedor.innerHTML = `
+      <div class="ficha-header">
+        <div>
+          <span class="equipo-codigo">${esc(equipo.codigo)}</span>
+          <h1 style="margin-top:.5rem">${esc(equipo.nombre)}</h1>
+          <p class="muted" style="margin:0">Ficha técnica detallada · Centro de Instrumentación Científico-Técnica (CICT)</p>
+        </div>
+        <span class="piloto ${clase}">${esc(txtEstado)}</span>
+      </div>
+
+      <dl class="ficha-grid">
+        <div class="ficha-dato">
+          <dt>Código identificador</dt>
+          <dd>${esc(equipo.codigo)}</dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Nombre completo</dt>
+          <dd>${esc(equipo.nombre)}</dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Laboratorio asociado</dt>
+          <dd>${esc(equipo.laboratorio)}</dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Ubicación física exacta</dt>
+          <dd>${esc(equipo.ubicacion_fisica)}</dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Estado operativo actual</dt>
+          <dd><span class="piloto ${clase}">${esc(txtEstado)}</span></dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Nivel de acceso</dt>
+          <dd>${esc(nivelAcceso)}</dd>
+        </div>
+        <div class="ficha-dato">
+          <dt>Horario de apertura y cierre</dt>
+          <dd>${esc(apertura)} – ${esc(cierre)}</dd>
+        </div>
+        <div class="ficha-dato ancho">
+          <dt>Especificaciones técnicas detalladas</dt>
+          <dd>${esc(especificaciones)}</dd>
+        </div>
+      </dl>
+
+      <div class="acciones">
+        <button type="button" class="btn sec" data-volver-catalogo>Volver al catálogo</button>
+        <button type="button" class="btn" id="btn-ficha-disponibilidad" data-equipo-reserva="${esc(equipo.id)}">Consultar disponibilidad / Reservar</button>
+      </div>
+    `;
+  }
+
   $('#filtro-equipos').addEventListener('input', renderEquipos);
+
   $('#lista-equipos').addEventListener('click', e => {
-    const b = e.target.closest('[data-reservar]'); if (!b) return;
-    navigateTo('view-reservas');
-    $('#res-equipo').value = b.dataset.reservar;
+    const btnFicha = e.target.closest('[data-ver-ficha]');
+    if (btnFicha) {
+      abrirFichaEquipo(btnFicha.dataset.verFicha);
+    }
+  });
+
+  $('#ficha-equipo-contenido').addEventListener('click', e => {
+    if (e.target.closest('[data-volver-catalogo]')) {
+      navigateTo('view-catalogo');
+      return;
+    }
+    const btnDisp = e.target.closest('[data-equipo-reserva]');
+    if (btnDisp) {
+      const equipoId = btnDisp.dataset.equipoReserva;
+      if (!App.user) {
+        mostrarAlerta('Inicia sesión para consultar la disponibilidad y realizar una reserva.', 'aviso');
+        navigateTo('view-login');
+        return;
+      }
+      if (App.perfil?.estado_cuenta !== 'aprobada') {
+        mostrarAlerta('Tu cuenta debe estar aprobada por un administrador para reservar equipos.', 'aviso');
+        return;
+      }
+      navigateTo('view-reservas');
+      if ($('#res-equipo option[value="' + equipoId + '"]')) {
+        $('#res-equipo').value = equipoId;
+      }
+    }
   });
 
   function rellenarSelectEquipos() {
