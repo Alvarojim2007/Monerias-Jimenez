@@ -109,6 +109,11 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .mensaje-form.error{border-left-color:var(--red);background:#FBEDEA}
 .mensaje-form.aviso{border-left-color:var(--amber);background:#FFF8E6}
 .mensaje-form.exito{border-left-color:var(--green);background:#EAF5EE}
+#navbar .nav-usuario{display:inline-flex;align-items:center;gap:.3rem;flex-shrink:0;padding:0 .6rem;white-space:nowrap;font-size:.85rem;color:#D5E0DE}
+#navbar .nav-usuario strong{max-width:11rem;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:#fff}
+/* "Cerrar sesión" siempre visible: queda fijo al borde derecho aunque la barra tenga que desplazarse */
+#navbar #btn-logout{position:sticky;right:0;background:var(--ink);box-shadow:-10px 0 8px -4px rgba(0,0,0,.45)}
+#navbar #btn-logout:hover{background:#27414A}
 #modal-privacidad{width:calc(100% - 2rem);max-width:660px;padding:0;border:1px solid var(--rule);border-radius:var(--r);color:var(--ink);background:var(--panel)}
 #modal-privacidad::backdrop{background:rgba(18,38,43,.55)}
 #modal-privacidad .modal-cabecera{padding:1rem 1.25rem .5rem;border-bottom:1px solid var(--rule)}
@@ -167,8 +172,9 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
   <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
   <span class="espacio"></span>
   <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
+  <span class="nav-usuario" id="nav-usuario" data-sesion hidden aria-live="polite"></span>
   <button data-nav="view-perfil" data-sesion>Mi perfil</button>
-  <button id="btn-logout" data-sesion>Salir</button>
+  <button id="btn-logout" data-sesion>Cerrar sesión</button>
 </nav>
 
 <div id="toast-container" aria-live="polite"></div>
@@ -188,12 +194,13 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
   <section class="view" id="view-login">
     <div class="panel auth-caja">
       <h1>Iniciar sesión</h1>
+      <div id="login-mensaje" class="mensaje-form" role="alert" tabindex="-1" hidden></div>
       <form id="form-login">
         <div class="form-grid">
-          <div class="campo ancho"><label for="login-email">Correo electrónico</label><input id="login-email" type="email" required autocomplete="email"></div>
-          <div class="campo ancho"><label for="login-pass">Contraseña</label><input id="login-pass" type="password" required autocomplete="current-password"></div>
+          <div class="campo ancho"><label for="login-email">Correo electrónico</label><input id="login-email" type="email" required autocomplete="username" maxlength="160"></div>
+          <div class="campo ancho"><label for="login-pass">Contraseña</label><input id="login-pass" type="password" required autocomplete="current-password" maxlength="72"></div>
         </div>
-        <div class="acciones"><button class="btn" type="submit">Iniciar sesión</button></div>
+        <div class="acciones"><button class="btn" type="submit" id="btn-login">Iniciar sesión</button></div>
       </form>
       <p class="auth-pie muted">¿Aún no tienes cuenta? <button type="button" class="btn-enlace" data-nav="view-registro">Solicita tu registro</button></p>
     </div>
@@ -456,6 +463,14 @@ const App = {
   canales: {}          // canales Realtime activos
 };
 
+/** Variables globales de sesión (HU-03). Son alias de App.user / App.perfil: una única fuente de verdad,
+ *  así los módulos de Adri e Ismael (que usan App.user / App.perfil) y el módulo de Álvaro (currentUser /
+ *  currentProfile) ven siempre el mismo estado sin tocar aplicarSesion(). */
+Object.defineProperties(window, {
+  currentUser:    { configurable: true, get: () => App.user,   set: v => { App.user = v; } },
+  currentProfile: { configurable: true, get: () => App.perfil, set: v => { App.perfil = v; } }
+});
+
 /* ---------- Utilidades ---------- */
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
@@ -605,10 +620,10 @@ async function iniciarApp() {
   App.hooksLogin.push(actualizarEnlaceRegistro);
   App.hooksLogout.push(actualizarEnlaceRegistro);
 
-  // Cliente auxiliar SOLO para signUp: sin persistencia, de modo que aunque Supabase auto-loguee
-  // al registrar (confirmación de correo desactivada) la sesión principal (db) no se ve afectada
-  // y el usuario no es redirigido a Inicio.
-  const dbRegistro = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  // Cliente auxiliar (sin persistencia) para signUp (HU-01) y para validar el inicio de sesión (HU-03).
+  // Así ninguna sesión de un usuario sin aprobar llega nunca al cliente principal (db): el núcleo no la
+  // ve, no pinta la barra ni lanza las suscripciones de otros módulos, y no hay parpadeo de vistas.
+  const dbAuxiliar = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'cict-registro-temporal' }
   });
 
@@ -738,7 +753,7 @@ async function iniciarApp() {
     try {
       // 2) Alta en Supabase Auth: la contraseña se cifra en el servidor (RNF-10).
       //    rol y estado_cuenta NO se envían: los fija el trigger (investigador / pendiente).
-      const { data, error } = await dbRegistro.auth.signUp({
+      const { data, error } = await dbAuxiliar.auth.signUp({
         email: d.email,
         password: d.pass,
         options: { data: {
@@ -758,7 +773,7 @@ async function iniciarApp() {
 
       // 3) Que no quede ninguna sesión abierta aunque Supabase haya auto-logueado.
       if (data.session) {
-        try { await dbRegistro.auth.signOut({ scope: 'local' }); } catch (err) { console.warn('signOut tras registro:', err); }
+        try { await dbAuxiliar.auth.signOut({ scope: 'local' }); } catch (err) { console.warn('signOut tras registro:', err); }
       }
 
       // 4) Éxito: se limpia el formulario y se informa del estado pendiente.
@@ -777,20 +792,173 @@ async function iniciarApp() {
     }
   });
 
-  /* ===================== Login / logout ===================== */
+  /* ===================== HU-03 · Inicio y cierre de sesión (CU-03) ===================== */
+
+  const MENSAJES_CUENTA = {
+    pendiente: 'Tu solicitud de registro está pendiente de validación por un administrador',
+    rechazada: 'Tu solicitud de acceso ha sido rechazada'
+  };
+  const msgLogin = $('#login-mensaje');
+  let irACatalogoTrasLogin = false;   // true solo tras un inicio de sesión explícito (no al restaurar sesión)
+  let inicioLogin = 0;                // performance.now() al pulsar "Iniciar sesión" (medida RNF-03)
+
+  function mostrarMensajeLogin(texto, tipo = 'error') {
+    msgLogin.textContent = texto;
+    msgLogin.className = `mensaje-form ${tipo}`;
+    msgLogin.hidden = false;
+  }
+  const ocultarMensajeLogin = () => { msgLogin.hidden = true; msgLogin.textContent = ''; };
+  $('#form-login').addEventListener('input', ocultarMensajeLogin);
+
+  /** Barra superior: nombre, rol y vinculación (UCO / Externo) del usuario activo. */
+  function pintarUsuarioNavbar() {
+    const el = $('#nav-usuario');
+    const p = window.currentProfile;
+    el.replaceChildren();
+    el.title = '';
+    if (!p) return;
+    const rol = ETIQUETA_ROL[p.rol] || p.rol;
+    const vinc = p.vinculacion === 'UCO' ? 'UCO' : 'Externo';
+    const nombre = document.createElement('strong');   // solo el nombre se abrevia si es muy largo
+    nombre.textContent = p.nombre;
+    const detalle = document.createElement('span');
+    detalle.textContent = `· ${rol} · ${vinc}`;
+    el.append(nombre, ' ', detalle);
+    el.title = `${p.nombre} · ${rol} · ${vinc}`;
+  }
+
+  /** Borra cualquier resto de la sesión de Supabase (sb-<proyecto>-auth-token y code-verifier) del navegador. */
+  function limpiarAlmacenamientoSesion() {
+    [window.localStorage, window.sessionStorage].forEach(almacen => {
+      try { Object.keys(almacen).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => almacen.removeItem(k)); } catch (_) { /* almacenamiento bloqueado */ }
+    });
+  }
+
+  /** Cierra la sesión del cliente principal y limpia todo el estado local. Devuelve el error del servidor, si lo hubo. */
+  async function cerrarSesionPrincipal() {
+    let errorServidor = null;
+    try { ({ error: errorServidor } = await db.auth.signOut()); } catch (err) { errorServidor = err; }
+    window.currentUser = null;
+    window.currentProfile = null;
+    limpiarAlmacenamientoSesion();
+    try { await dbAuxiliar.auth.signOut({ scope: 'local' }); } catch (_) { /* ya revocada */ }
+    return errorServidor;
+  }
+
+  App.hooksLogin.push(async () => {
+    const p = window.currentProfile;
+    // Sesión restaurada (o cambio de estado) de una cuenta que ya no está aprobada: se bloquea.
+    if (p && p.estado_cuenta !== 'aprobada') {
+      mostrarMensajeLogin(MENSAJES_CUENTA[p.estado_cuenta] || 'Tu cuenta no está activa. Contacta con el CICT.', p.estado_cuenta === 'pendiente' ? 'aviso' : 'error');
+      await cerrarSesionPrincipal();
+      // En la restauración inicial el núcleo aún no escucha onAuthStateChange: se fuerza aquí la limpieza
+      // (barra, suscripciones, hooksLogout) y la vuelta a #view-login.
+      await aplicarSesion(null);
+      return;
+    }
+    pintarUsuarioNavbar();
+    if (irACatalogoTrasLogin) {
+      irACatalogoTrasLogin = false;
+      ocultarMensajeLogin();
+      // replaceState (no dispara hashchange): el núcleo leerá este destino y navegará una sola vez;
+      // además la entrada "login" desaparece del historial, así "Atrás" no vuelve al formulario.
+      history.replaceState(null, '', location.pathname + location.search + '#view-catalogo');
+      const ms = Math.round(performance.now() - inicioLogin);
+      console.info(`[RNF-03] Inicio de sesión completado en ${ms} ms (objetivo < 2000 ms)`);
+      if (ms >= 2000) console.warn('[RNF-03] El inicio de sesión superó los 2 s.');
+    }
+  });
+  App.hooksLogout.push(pintarUsuarioNavbar);
+
+  function gestionarErrorLogin(error) {
+    console.error('Login (signInWithPassword):', error);
+    const m = String(error?.message || '').toLowerCase();
+    const code = error?.code || '';
+    if (code === 'invalid_credentials' || m.includes('invalid login credentials')) {
+      mostrarMensajeLogin('Correo electrónico o contraseña incorrectos.');
+    } else if (code === 'email_not_confirmed' || m.includes('email not confirmed')) {
+      mostrarMensajeLogin('Debes confirmar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.', 'aviso');
+    } else if (code === 'over_request_rate_limit' || error?.status === 429 || m.includes('rate limit')) {
+      mostrarMensajeLogin('Demasiados intentos. Espera unos minutos y vuelve a intentarlo.', 'aviso');
+    } else if (error?.name === 'AuthRetryableFetchError' || m.includes('failed to fetch') || m.includes('network')) {
+      mostrarMensajeLogin('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.', 'aviso');
+    } else {
+      mostrarMensajeLogin('No se pudo iniciar sesión: ' + (error?.message || 'error desconocido'));
+    }
+    $('#login-pass').value = '';
+    $('#login-pass').focus();
+  }
+
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = e.submitter; btn.disabled = true;
-    const { error } = await db.auth.signInWithPassword({ email: $('#login-email').value.trim(), password: $('#login-pass').value });
-    btn.disabled = false;
-    if (error) return manejarError(error, 'No se pudo iniciar sesión');
-    e.target.reset();
+    ocultarMensajeLogin();
+    const email = $('#login-email').value.trim();
+    const password = $('#login-pass').value;
+    if (!email || !password) return mostrarMensajeLogin('Introduce tu correo electrónico y tu contraseña.');
+    if (!CONFIGURADO) return mostrarMensajeLogin('La aplicación no está configurada: faltan las claves de Supabase.', 'aviso');
+
+    const btn = $('#btn-login');
+    btn.disabled = true; btn.textContent = 'Entrando…';
+    inicioLogin = performance.now();
+    try {
+      // 1) Credenciales (cliente auxiliar: la sesión aún no llega a la aplicación).
+      const { data: acceso, error } = await dbAuxiliar.auth.signInWithPassword({ email, password });
+      if (error) return gestionarErrorLogin(error);
+
+      // 2) Estado de la cuenta en la tabla perfiles.
+      const { data: perfil, error: errPerfil } = await dbAuxiliar.from('perfiles')
+        .select('id, nombre, rol, vinculacion, estado_cuenta').eq('id', acceso.user.id).maybeSingle();
+      if (errPerfil || !perfil) {
+        console.error('Login (perfil):', errPerfil);
+        await dbAuxiliar.auth.signOut({ scope: 'local' }).catch(() => {});
+        return mostrarMensajeLogin('No se pudo verificar el estado de tu cuenta. Inténtalo de nuevo o contacta con el CICT.');
+      }
+
+      // 3) Cuenta pendiente o rechazada: signOut inmediato y mensaje (CU-03 Extensión).
+      if (perfil.estado_cuenta !== 'aprobada') {
+        await dbAuxiliar.auth.signOut({ scope: 'local' }).catch(() => {});
+        $('#login-pass').value = '';
+        return mostrarMensajeLogin(MENSAJES_CUENTA[perfil.estado_cuenta] || 'Tu cuenta no está activa. Contacta con el CICT.',
+                                   perfil.estado_cuenta === 'pendiente' ? 'aviso' : 'error');
+      }
+
+      // 4) Cuenta aprobada: la sesión pasa al cliente principal. El núcleo carga el perfil
+      //    (currentProfile), el hook de arriba pinta la barra y la vista de destino es el catálogo.
+      irACatalogoTrasLogin = true;
+      const { error: errSesion } = await db.auth.setSession({ access_token: acceso.session.access_token, refresh_token: acceso.session.refresh_token });
+      if (errSesion) {
+        irACatalogoTrasLogin = false;
+        await dbAuxiliar.auth.signOut({ scope: 'local' }).catch(() => {});
+        return mostrarMensajeLogin('No se pudo abrir la sesión. Inténtalo de nuevo.');
+      }
+      e.target.reset();
+    } catch (err) {
+      gestionarErrorLogin(err);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Iniciar sesión';
+    }
   });
 
-  $('#btn-logout').addEventListener('click', async () => {
-    const { error } = await db.auth.signOut();
-    if (error) manejarError(error, 'No se pudo cerrar sesión');
-  });
+  /** Cierre de sesión explícito (CU-03): signOut, limpia currentUser/currentProfile y el almacenamiento local, y vuelve a #view-login. */
+  async function logoutUsuario() {
+    const btn = $('#btn-logout');
+    btn.disabled = true;
+    const errorServidor = await cerrarSesionPrincipal();
+    ocultarMensajeLogin();
+    // La entrada actual del historial pasa a ser #view-login: "Atrás" no reabre la vista privada.
+    // Aun así, si alguien llegase a una vista privada, navigateTo() del núcleo lo devuelve a login.
+    history.replaceState(null, '', location.pathname + location.search + '#view-login');
+    if (errorServidor) {        // sin conexión: se reinicia la app para que no quede ninguna sesión en memoria
+      console.warn('signOut:', errorServidor);
+      location.reload();
+      return;
+    }
+    navigateTo('view-login');
+    mostrarAlerta('Has cerrado sesión.', 'exito', 3000);
+    btn.disabled = false;
+  }
+  window.logoutUsuario = logoutUsuario;
+  $('#btn-logout').addEventListener('click', logoutUsuario);
 
   function renderPerfil() {
     const p = App.perfil; if (!p) return;
