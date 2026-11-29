@@ -97,9 +97,26 @@ textarea{min-height:90px;resize:vertical}
 
 /* === CSS MODULO ALVARO === */
 .auth-caja{max-width:520px;margin:2rem auto}
-.pestanas{display:flex;gap:.25rem;margin-bottom:1rem;border-bottom:1px solid var(--rule)}
-.pestanas button{background:none;border:0;padding:.55rem .9rem;font:inherit;cursor:pointer;color:var(--ink-soft)}
-.pestanas button.activa{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--teal)}
+.auth-caja.ancha{max-width:720px}
+.auth-pie{margin:1rem 0 0;font-size:.92rem}
+.btn-enlace{background:none;border:0;padding:0;font:inherit;color:var(--teal);text-decoration:underline;cursor:pointer}
+.btn-enlace:hover{color:var(--teal-dark)}
+.error-campo{color:var(--red);font-size:.84rem;font-weight:500;margin:0}
+.campo-ayuda{color:var(--ink-soft);font-size:.82rem;margin:0}
+input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.check .check-texto{display:flex;flex-direction:column;gap:.2rem}
+.mensaje-form{padding:.7rem .9rem;margin-bottom:1rem;border:1px solid var(--rule);border-left:4px solid var(--teal);border-radius:var(--r);background:var(--bone)}
+.mensaje-form.error{border-left-color:var(--red);background:#FBEDEA}
+.mensaje-form.aviso{border-left-color:var(--amber);background:#FFF8E6}
+.mensaje-form.exito{border-left-color:var(--green);background:#EAF5EE}
+#modal-privacidad{width:calc(100% - 2rem);max-width:660px;padding:0;border:1px solid var(--rule);border-radius:var(--r);color:var(--ink);background:var(--panel)}
+#modal-privacidad::backdrop{background:rgba(18,38,43,.55)}
+#modal-privacidad .modal-cabecera{padding:1rem 1.25rem .5rem;border-bottom:1px solid var(--rule)}
+#modal-privacidad .modal-cabecera h2{margin:0}
+#modal-privacidad .modal-cuerpo{padding:.75rem 1.25rem;max-height:min(60vh,480px);overflow-y:auto;font-size:.92rem}
+#modal-privacidad .modal-cuerpo h3{margin:1rem 0 .25rem;font-size:.95rem;color:var(--teal-dark)}
+#modal-privacidad .modal-cuerpo ul{margin:.25rem 0 .75rem;padding-left:1.2rem}
+#modal-privacidad .modal-pie{display:flex;justify-content:flex-end;padding:.75rem 1.25rem;border-top:1px solid var(--rule)}
 
 /* === CSS MODULO ADRI === */
 .filtros-panel{background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
@@ -149,6 +166,7 @@ textarea{min-height:90px;resize:vertical}
   <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
   <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
   <span class="espacio"></span>
+  <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
   <button data-nav="view-perfil" data-sesion>Mi perfil</button>
   <button id="btn-logout" data-sesion>Salir</button>
 </nav>
@@ -169,11 +187,7 @@ textarea{min-height:90px;resize:vertical}
 <!-- === HTML MODULO ALVARO: IDENTIDAD, ROLES Y ECONOMIA === -->
   <section class="view" id="view-login">
     <div class="panel auth-caja">
-      <div class="pestanas" role="tablist">
-        <button type="button" class="activa" data-auth-tab="login" role="tab">Iniciar sesión</button>
-        <button type="button" data-auth-tab="registro" role="tab">Crear cuenta</button>
-      </div>
-
+      <h1>Iniciar sesión</h1>
       <form id="form-login">
         <div class="form-grid">
           <div class="campo ancho"><label for="login-email">Correo electrónico</label><input id="login-email" type="email" required autocomplete="email"></div>
@@ -181,21 +195,123 @@ textarea{min-height:90px;resize:vertical}
         </div>
         <div class="acciones"><button class="btn" type="submit">Iniciar sesión</button></div>
       </form>
+      <p class="auth-pie muted">¿Aún no tienes cuenta? <button type="button" class="btn-enlace" data-nav="view-registro">Solicita tu registro</button></p>
+    </div>
+  </section>
 
-      <form id="form-registro" hidden>
-        <div class="form-grid">
-          <div class="campo"><label for="reg-nombre">Nombre completo</label><input id="reg-nombre" required></div>
-          <div class="campo"><label for="reg-nif">NIF / NIE</label><input id="reg-nif" required></div>
-          <div class="campo ancho"><label for="reg-email">Correo electrónico</label><input id="reg-email" type="email" required autocomplete="email"></div>
-          <div class="campo"><label for="reg-vinc">Vinculación</label>
-            <select id="reg-vinc" required><option value="UCO">UCO</option><option value="EXTERNO">Externo</option></select></div>
-          <div class="campo"><label for="reg-org">Organización</label><input id="reg-org" required></div>
-          <div class="campo ancho"><label for="reg-pass">Contraseña (mínimo 6 caracteres)</label><input id="reg-pass" type="password" minlength="6" required autocomplete="new-password"></div>
-          <div class="campo ancho check"><input id="reg-rgpd" type="checkbox" required><label for="reg-rgpd">Acepto el tratamiento de mis datos personales conforme al RGPD.</label></div>
+  <!-- HU-01 · Solicitud de registro (RF-01, RNF-01, RNF-10, RNF-12, RI-01, CU-01) -->
+  <section class="view" id="view-registro">
+    <div class="panel auth-caja ancha">
+
+      <div id="registro-formulario">
+        <h1>Solicitud de registro</h1>
+        <p class="muted">Completa tus datos para solicitar acceso a la plataforma. Un administrador del CICT revisará tu solicitud antes de activar la cuenta. Todos los campos son obligatorios.</p>
+
+        <div id="registro-mensaje" class="mensaje-form" role="alert" tabindex="-1" hidden></div>
+
+        <form id="form-registro" novalidate>
+          <div class="form-grid">
+            <div class="campo ancho">
+              <label for="reg-nombre">Nombre completo</label>
+              <input id="reg-nombre" name="nombre" autocomplete="name" maxlength="120" aria-describedby="err-reg-nombre">
+              <small class="error-campo" id="err-reg-nombre" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-email">Correo electrónico</label>
+              <input id="reg-email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="err-reg-email">
+              <small class="error-campo" id="err-reg-email" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-nif">NIF / ID</label>
+              <input id="reg-nif" name="nif" autocomplete="off" maxlength="20" aria-describedby="err-reg-nif">
+              <small class="error-campo" id="err-reg-nif" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-vinc">Tipo de vinculación</label>
+              <select id="reg-vinc" name="vinculacion" aria-describedby="err-reg-vinc">
+                <option value="">Selecciona una opción…</option>
+                <option value="UCO">UCO</option>
+                <option value="EXTERNO">EXTERNO</option>
+              </select>
+              <small class="error-campo" id="err-reg-vinc" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-org">Organización / Departamento / Empresa</label>
+              <input id="reg-org" name="organizacion" autocomplete="organization" maxlength="160" aria-describedby="err-reg-org">
+              <small class="error-campo" id="err-reg-org" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-pass">Contraseña</label>
+              <input id="reg-pass" name="password" type="password" autocomplete="new-password" maxlength="72" aria-describedby="ayuda-reg-pass err-reg-pass">
+              <small class="campo-ayuda" id="ayuda-reg-pass">Mínimo 8 caracteres.</small>
+              <small class="error-campo" id="err-reg-pass" hidden></small>
+            </div>
+            <div class="campo">
+              <label for="reg-pass2">Confirmar contraseña</label>
+              <input id="reg-pass2" name="password2" type="password" autocomplete="new-password" maxlength="72" aria-describedby="err-reg-pass2">
+              <small class="error-campo" id="err-reg-pass2" hidden></small>
+            </div>
+            <div class="campo ancho check">
+              <input id="reg-rgpd" name="rgpd" type="checkbox" aria-describedby="err-reg-rgpd">
+              <div class="check-texto">
+                <label for="reg-rgpd">He leído y acepto la política de privacidad y consiento el tratamiento de mis datos personales (RGPD / LOPDGDD).</label>
+                <button type="button" class="btn-enlace" id="btn-abrir-privacidad" aria-haspopup="dialog" style="align-self:flex-start">Leer la política de privacidad</button>
+                <small class="error-campo" id="err-reg-rgpd" hidden></small>
+              </div>
+            </div>
+          </div>
+          <div class="acciones"><button class="btn" type="submit" id="btn-registro">Solicitar registro</button></div>
+        </form>
+        <p class="auth-pie muted">¿Ya tienes cuenta? <button type="button" class="btn-enlace" data-nav="view-login">Inicia sesión</button></p>
+      </div>
+
+      <div id="registro-exito" hidden>
+        <h1 id="registro-exito-titulo" tabindex="-1">Solicitud enviada</h1>
+        <div class="mensaje-form exito" role="status">
+          Tu solicitud de registro se ha enviado correctamente y está <strong>pendiente de aprobación</strong> por un administrador del CICT.
         </div>
-        <div class="acciones"><button class="btn" type="submit">Solicitar cuenta</button></div>
-        <p class="muted">Un administrador debe aprobar tu cuenta antes de que puedas reservar equipos.</p>
-      </form>
+        <p>Hasta que sea aprobada podrás iniciar sesión, pero no podrás reservar equipos.</p>
+        <p id="registro-exito-correo" class="muted" hidden>Para poder iniciar sesión tienes que confirmar antes tu correo electrónico: revisa tu bandeja de entrada (y la carpeta de spam) y pulsa el enlace de confirmación.</p>
+        <div class="acciones"><button type="button" class="btn" data-nav="view-login">Ir a iniciar sesión</button></div>
+      </div>
+
+      <dialog id="modal-privacidad" aria-labelledby="modal-priv-titulo">
+        <div class="modal-cabecera"><h2 id="modal-priv-titulo">Política de privacidad y protección de datos</h2></div>
+        <div class="modal-cuerpo">
+          <h3>Responsable del tratamiento</h3>
+          <p>Monerías Jiménez S.L. (CICT), titular de la plataforma de gestión de equipos.</p>
+
+          <h3>Datos que tratamos</h3>
+          <ul>
+            <li>Nombre completo, correo electrónico, NIF/ID, tipo de vinculación (UCO o externo) y organización, departamento o empresa.</li>
+            <li>Tu contraseña, que se almacena únicamente cifrada (hash) y nunca es accesible para el personal del CICT.</li>
+            <li>Datos generados por el uso de la plataforma: reservas, incidencias, avisos y registros de auditoría.</li>
+          </ul>
+
+          <h3>Finalidad</h3>
+          <ul>
+            <li>Tramitar tu solicitud de alta y verificar tu identidad y vinculación.</li>
+            <li>Gestionar el acceso, las reservas de equipos y su prioridad, las incidencias y las comunicaciones del servicio.</li>
+            <li>Garantizar la seguridad y la trazabilidad de las operaciones realizadas en la plataforma.</li>
+          </ul>
+
+          <h3>Legitimación</h3>
+          <p>Tu consentimiento, que otorgas al marcar la casilla del formulario (art. 6.1.a RGPD). Puedes retirarlo en cualquier momento sin que ello afecte a la licitud del tratamiento previo.</p>
+
+          <h3>Conservación</h3>
+          <p>Tus datos se conservan mientras tu cuenta esté activa o sea necesaria para prestar el servicio. Después se mantienen bloqueados únicamente durante los plazos legales de prescripción de responsabilidades y, transcurridos estos, se suprimen. El registro de auditoría se conserva por motivos de trazabilidad y seguridad.</p>
+
+          <h3>Destinatarios</h3>
+          <p>No cedemos tus datos a terceros salvo obligación legal. El proveedor de la infraestructura de base de datos y autenticación actúa como encargado del tratamiento.</p>
+
+          <h3>Tus derechos</h3>
+          <p>Puedes ejercer los derechos de acceso, rectificación, supresión, limitación, oposición y portabilidad dirigiéndote al CICT. Si consideras que tus datos no se tratan correctamente, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
+
+          <p class="muted"><small>Normativa aplicable: Reglamento (UE) 2016/679 (RGPD) y Ley Orgánica 3/2018 (LOPDGDD).</small></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="btn" id="btn-cerrar-privacidad">Cerrar</button></div>
+      </dialog>
+
     </div>
   </section>
 
@@ -479,15 +595,189 @@ async function iniciarApp() {
   registrarVista('view-perfil', { onEnter: renderPerfil });
   registrarVista('view-usuarios', { roles: ['administrador'], onEnter: cargarUsuarios });
   registrarVista('view-economia', { roles: ['administrador', 'responsable_economico'], requiereAprobada: true });
+  registrarVista('view-registro', { publica: true, onEnter: entrarRegistro });
 
-  // Pestañas login / registro
-  $$('[data-auth-tab]').forEach(btn => btn.addEventListener('click', () => {
-    const modo = btn.dataset.authTab;
-    $$('[data-auth-tab]').forEach(b => b.classList.toggle('activa', b === btn));
-    $('#form-login').hidden = modo !== 'login';
-    $('#form-registro').hidden = modo !== 'registro';
-  }));
+  /* ===================== HU-01 · Solicitud de registro (CU-01) ===================== */
 
+  // Enlace "Registrarse" de la barra: solo visible para visitantes sin sesión.
+  const enlaceRegistro = $('#navbar [data-solo-anonimo]');
+  const actualizarEnlaceRegistro = () => { enlaceRegistro.hidden = !!App.user; };
+  App.hooksLogin.push(actualizarEnlaceRegistro);
+  App.hooksLogout.push(actualizarEnlaceRegistro);
+
+  // Cliente auxiliar SOLO para signUp: sin persistencia, de modo que aunque Supabase auto-loguee
+  // al registrar (confirmación de correo desactivada) la sesión principal (db) no se ve afectada
+  // y el usuario no es redirigido a Inicio.
+  const dbRegistro = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'cict-registro-temporal' }
+  });
+
+  const formRegistro = $('#form-registro');
+  const msgRegistro = $('#registro-mensaje');
+
+  const leerRegistro = () => ({
+    nombre: $('#reg-nombre').value.trim().replace(/\s+/g, ' '),
+    email: $('#reg-email').value.trim(),
+    nif: $('#reg-nif').value.trim().toUpperCase(),
+    vinculacion: $('#reg-vinc').value,
+    organizacion: $('#reg-org').value.trim(),
+    pass: $('#reg-pass').value,
+    pass2: $('#reg-pass2').value,
+    rgpd: $('#reg-rgpd').checked
+  });
+
+  // Cada regla devuelve '' si es válida o el mensaje de error.
+  const REGLAS = {
+    'reg-nombre': d => d.nombre.length >= 3 ? '' : 'Introduce tu nombre completo (mínimo 3 caracteres).',
+    'reg-email':  d => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email) ? '' : 'Introduce un correo electrónico válido.',
+    'reg-nif':    d => /^[A-Z0-9][A-Z0-9\-\/. ]{3,18}[A-Z0-9]$/.test(d.nif) ? '' : 'Introduce un NIF/ID válido (entre 5 y 20 caracteres: letras, números y guiones).',
+    'reg-vinc':   d => ['UCO', 'EXTERNO'].includes(d.vinculacion) ? '' : 'Selecciona tu tipo de vinculación (UCO o EXTERNO).',
+    'reg-org':    d => d.organizacion.length >= 2 ? '' : 'Indica tu organización, departamento o empresa.',
+    'reg-pass':   d => d.pass.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.'
+                     : d.pass.length > 72 ? 'La contraseña no puede superar los 72 caracteres.' : '',
+    'reg-pass2':  d => !d.pass2 ? 'Confirma tu contraseña.' : d.pass2 !== d.pass ? 'Las contraseñas no coinciden.' : '',
+    'reg-rgpd':   d => d.rgpd ? '' : 'Debes aceptar la política de privacidad para solicitar el registro.'
+  };
+
+  /** Pinta u oculta el error de un campo. Devuelve true si hay error. */
+  function marcarCampo(id, texto) {
+    const err = $('#err-' + id);
+    $('#' + id).setAttribute('aria-invalid', texto ? 'true' : 'false');
+    err.textContent = texto;
+    err.hidden = !texto;
+    return Boolean(texto);
+  }
+
+  function mostrarMensajeRegistro(texto, tipo = 'error') {
+    msgRegistro.textContent = texto;
+    msgRegistro.className = `mensaje-form ${tipo}`;
+    msgRegistro.hidden = false;
+    msgRegistro.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const ocultarMensajeRegistro = () => { msgRegistro.hidden = true; msgRegistro.textContent = ''; };
+
+  function revalidarSiError(id) {
+    if (!REGLAS[id]) return;
+    const d = leerRegistro();
+    if (id === 'reg-pass' && d.pass2) marcarCampo('reg-pass2', REGLAS['reg-pass2'](d));
+    if ($('#' + id).getAttribute('aria-invalid') === 'true') marcarCampo(id, REGLAS[id](d));
+  }
+  formRegistro.addEventListener('input', e => revalidarSiError(e.target.id));
+  formRegistro.addEventListener('change', e => revalidarSiError(e.target.id));
+  formRegistro.addEventListener('focusout', e => {
+    const id = e.target.id;
+    if (REGLAS[id] && e.target.type !== 'checkbox' && e.target.value) marcarCampo(id, REGLAS[id](leerRegistro()));
+  });
+
+  // Modal de política de privacidad (RNF-12)
+  const modalPriv = $('#modal-privacidad');
+  $('#btn-abrir-privacidad').addEventListener('click', () => {
+    if (typeof modalPriv.showModal === 'function') modalPriv.showModal(); else modalPriv.setAttribute('open', '');
+  });
+  const cerrarModalPriv = () => { if (typeof modalPriv.close === 'function') modalPriv.close(); else modalPriv.removeAttribute('open'); };
+  $('#btn-cerrar-privacidad').addEventListener('click', cerrarModalPriv);
+  modalPriv.addEventListener('click', e => { if (e.target === modalPriv) cerrarModalPriv(); }); // clic en el fondo
+
+  function entrarRegistro() {
+    if (App.user) return navigateTo('view-inicio');
+    if (!$('#registro-exito').hidden) { // venimos de un registro enviado: formulario limpio
+      $('#registro-exito').hidden = true;
+      $('#registro-formulario').hidden = false;
+      ocultarMensajeRegistro();
+    }
+  }
+
+  /** Traduce errores de Supabase Auth / trigger a mensajes claros, sin tocar los datos del formulario. */
+  function gestionarErrorRegistro(error) {
+    console.error('Registro (signUp):', error);
+    const m = String(error?.message || '').toLowerCase();
+    const code = error?.code || '';
+
+    if (code === 'user_already_exists' || code === 'email_exists' || m.includes('already registered') || m.includes('already been registered')) {
+      marcarCampo('reg-email', 'Ya existe una cuenta con este correo electrónico.');
+      mostrarMensajeRegistro('Este correo electrónico ya está registrado. Si es tuyo, inicia sesión o contacta con el CICT.');
+      $('#reg-email').focus();
+    } else if (code === 'weak_password' || m.includes('password should') || m.includes('password is')) {
+      marcarCampo('reg-pass', 'La contraseña no cumple los requisitos de seguridad.');
+      mostrarMensajeRegistro('La contraseña no cumple los requisitos de seguridad. Usa al menos 8 caracteres y evita contraseñas comunes.');
+      $('#reg-pass').focus();
+    } else if (code === 'email_address_invalid' || (m.includes('email address') && m.includes('invalid'))) {
+      marcarCampo('reg-email', 'Este correo electrónico no es válido.');
+      mostrarMensajeRegistro('El correo electrónico indicado no es válido.');
+      $('#reg-email').focus();
+    } else if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || error?.status === 429 || m.includes('rate limit')) {
+      mostrarMensajeRegistro('Se han realizado demasiados intentos. Espera unos minutos y vuelve a intentarlo.', 'aviso');
+    } else if (m.includes('database error saving new user') || code === 'unexpected_failure') {
+      // El trigger fn_crear_perfil falla por la restricción UNIQUE de perfiles.nif (o email huérfano).
+      marcarCampo('reg-nif', 'Este NIF/ID ya está asociado a otra cuenta o no es válido.');
+      mostrarMensajeRegistro('No se ha podido crear la solicitud: lo más probable es que el NIF/ID ya esté registrado. Revisa el dato; si es correcto, contacta con el CICT.');
+      $('#reg-nif').focus();
+    } else if (error?.name === 'AuthRetryableFetchError' || m.includes('failed to fetch') || m.includes('network')) {
+      mostrarMensajeRegistro('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo; tus datos no se han perdido.', 'aviso');
+    } else {
+      mostrarMensajeRegistro('No se pudo enviar la solicitud: ' + (error?.message || 'error desconocido') + '. Tus datos siguen en el formulario.');
+    }
+  }
+
+  formRegistro.addEventListener('submit', async e => {
+    e.preventDefault();
+    ocultarMensajeRegistro();
+    const d = leerRegistro();
+
+    // 1) Validación en cliente (RNF-01): se marcan todos los errores a la vez y NO se borra nada.
+    const invalidos = Object.keys(REGLAS).filter(id => marcarCampo(id, REGLAS[id](d)));
+    if (invalidos.length) {
+      mostrarMensajeRegistro(invalidos.length === 1 ? 'Revisa el campo marcado en rojo.' : `Revisa los ${invalidos.length} campos marcados en rojo.`);
+      $('#' + invalidos[0]).focus();
+      return;
+    }
+    if (!CONFIGURADO) return mostrarMensajeRegistro('La aplicación no está configurada: faltan las claves de Supabase.', 'aviso');
+
+    const btn = $('#btn-registro');
+    btn.disabled = true; btn.textContent = 'Enviando solicitud…';
+    try {
+      // 2) Alta en Supabase Auth: la contraseña se cifra en el servidor (RNF-10).
+      //    rol y estado_cuenta NO se envían: los fija el trigger (investigador / pendiente).
+      const { data, error } = await dbRegistro.auth.signUp({
+        email: d.email,
+        password: d.pass,
+        options: { data: {
+          nombre: d.nombre,
+          nif: d.nif,
+          vinculacion: d.vinculacion,
+          organizacion: d.organizacion,
+          consentimiento_rgpd: d.rgpd
+        } }
+      });
+      if (error) return gestionarErrorRegistro(error);
+
+      // Con "Confirm email" activo, un correo ya existente no da error: devuelve un usuario sin identidades.
+      if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        return gestionarErrorRegistro({ code: 'user_already_exists', message: 'User already registered' });
+      }
+
+      // 3) Que no quede ninguna sesión abierta aunque Supabase haya auto-logueado.
+      if (data.session) {
+        try { await dbRegistro.auth.signOut({ scope: 'local' }); } catch (err) { console.warn('signOut tras registro:', err); }
+      }
+
+      // 4) Éxito: se limpia el formulario y se informa del estado pendiente.
+      formRegistro.reset();
+      Object.keys(REGLAS).forEach(id => marcarCampo(id, ''));
+      ocultarMensajeRegistro();
+      $('#registro-exito-correo').hidden = !!data.session; // sin sesión = Supabase exige confirmar el correo
+      $('#registro-formulario').hidden = true;
+      $('#registro-exito').hidden = false;
+      $('#registro-exito-titulo').focus();
+      window.scrollTo(0, 0);
+    } catch (err) {
+      gestionarErrorRegistro(err);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Solicitar registro';
+    }
+  });
+
+  /* ===================== Login / logout ===================== */
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = e.submitter; btn.disabled = true;
@@ -495,31 +785,6 @@ async function iniciarApp() {
     btn.disabled = false;
     if (error) return manejarError(error, 'No se pudo iniciar sesión');
     e.target.reset();
-  });
-
-  $('#form-registro').addEventListener('submit', async e => {
-    e.preventDefault();
-    const btn = e.submitter; btn.disabled = true;
-    const { data, error } = await db.auth.signUp({
-      email: $('#reg-email').value.trim(),
-      password: $('#reg-pass').value,
-      options: { data: {
-        nombre: $('#reg-nombre').value.trim(),
-        nif: $('#reg-nif').value.trim().toUpperCase(),
-        vinculacion: $('#reg-vinc').value,
-        organizacion: $('#reg-org').value.trim(),
-        consentimiento_rgpd: $('#reg-rgpd').checked
-      } }
-    });
-    btn.disabled = false;
-    if (error) return manejarError(error, 'No se pudo crear la cuenta');
-    e.target.reset();
-    if (!data.session) {
-      mostrarAlerta('Cuenta creada. Revisa tu correo para confirmarla.', 'exito', 7000);
-      $('[data-auth-tab="login"]').click();
-    } else {
-      mostrarAlerta('Cuenta creada. Un administrador debe aprobarla.', 'exito', 7000);
-    }
   });
 
   $('#btn-logout').addEventListener('click', async () => {
