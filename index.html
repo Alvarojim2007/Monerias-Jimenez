@@ -140,7 +140,8 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .equipo-titulo{margin:.55rem 0 .25rem;font-size:1.08rem;font-weight:600;color:var(--ink)}
 .equipo-lab{font-size:.9rem;color:var(--ink-soft);margin:0}
 .equipo-espec{font-size:.84rem;color:var(--ink-soft);margin:.45rem 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.equipo-card-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--rule)}
+.equipo-card-footer{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding-top:.75rem;border-top:1px solid var(--rule)}
+.equipo-card-acciones{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
 .tag-acceso{font-size:.78rem;font-weight:500;padding:.15rem .45rem;border-radius:var(--r);background:var(--bone);color:var(--ink-soft);border:1px solid var(--rule)}
 .tag-acceso.restringido{background:#FFF3D6;border-color:var(--amber);color:var(--ink)}
 
@@ -150,6 +151,47 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .ficha-dato.ancho{grid-column:1/-1}
 .ficha-dato dt{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);margin-bottom:.25rem}
 .ficha-dato dd{margin:0;font-size:.98rem;color:var(--ink);white-space:pre-line}
+
+/* HU-07: Calendario visual de disponibilidad y Realtime */
+.disp-controles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem;align-items:end;background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
+.disp-nav-fecha{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.disp-modo-grupo{display:inline-flex;border:1px solid #9FB0AC;border-radius:var(--r);overflow:hidden;background:#fff}
+.disp-modo-grupo button{border:0;background:transparent;padding:.45rem .8rem;font:inherit;font-size:.9rem;cursor:pointer;color:var(--ink)}
+.disp-modo-grupo button.activo{background:var(--teal);color:#fff;font-weight:500}
+.disp-estado-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.9rem;padding:.55rem .85rem;background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);font-size:.88rem}
+.rt-badge{display:inline-flex;align-items:center;gap:.4rem;font-weight:500;color:var(--ink)}
+.rt-dot{width:.55rem;height:.55rem;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(46,139,87,.25)}
+.rt-dot.conectando{background:var(--amber);box-shadow:0 0 0 3px rgba(217,154,30,.28)}
+.disp-leyenda{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;font-size:.84rem;color:var(--ink-soft)}
+.leyenda-item{display:inline-flex;align-items:center;gap:.35rem}
+.leyenda-muestra{width:.85rem;height:.85rem;border-radius:2px;border:1px solid transparent;display:inline-block}
+.leyenda-muestra.libre{background:#EAF6EF;border-color:var(--green)}
+.leyenda-muestra.ocupada{background:#FFF4E0;border-color:var(--amber)}
+.leyenda-muestra.ocupada-uco{background:#FDECE9;border-color:var(--red)}
+.leyenda-muestra.bloqueada{background:#ECEFF0;border-color:#9AA8AC}
+
+.disp-aviso-mantenimiento{display:flex;align-items:flex-start;gap:.75rem;padding:.9rem 1rem;margin-bottom:1rem;background:#FDECE9;border:1px solid var(--red);border-left:5px solid var(--red);border-radius:var(--r);color:var(--ink)}
+.disp-aviso-mantenimiento strong{color:var(--red)}
+
+.disp-grid-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.65rem}
+.disp-semana-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel)}
+.disp-tabla-semana{width:100%;border-collapse:collapse;min-width:760px;font-size:.86rem}
+.disp-tabla-semana th,.disp-tabla-semana td{border:1px solid var(--rule);padding:.4rem;vertical-align:top}
+.disp-tabla-semana th{background:var(--bone);font-weight:600;text-align:center;color:var(--ink)}
+.disp-tabla-semana th.col-hora{width:5.5rem;font-variant-numeric:tabular-nums}
+.disp-tabla-semana td.celda-hora{font-variant-numeric:tabular-nums;font-weight:600;text-align:center;background:var(--bone);color:var(--ink-soft);white-space:nowrap}
+
+.franja{display:flex;flex-direction:column;gap:.25rem;width:100%;text-align:left;padding:.65rem .75rem;border-radius:var(--r);border:1px solid var(--rule);font:inherit;transition:transform .12s,box-shadow .12s,border-color .12s}
+.franja-cab{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-variant-numeric:tabular-nums;font-weight:600;font-size:.9rem}
+.franja-meta{font-size:.82rem;line-height:1.3}
+.franja.libre{background:#EAF6EF;border-color:#84C59F;color:#14472B;cursor:pointer}
+.franja.libre:hover{background:#DCF0E4;border-color:var(--green);box-shadow:0 2px 8px rgba(46,139,87,.16);transform:translateY(-1px)}
+.franja.pasada{background:#F4F6F5;border-color:var(--rule);color:var(--ink-soft);cursor:not-allowed;opacity:.78}
+.franja.ocupada{background:#FFF4E0;border-color:var(--amber);color:#5A3C04;cursor:not-allowed}
+.franja.ocupada-uco{background:#FDECE9;border-color:var(--red);color:#6A1F14;cursor:not-allowed}
+.franja.bloqueada{background:#ECEFF0;border-color:#B4BFC2;color:#4A5E63;cursor:not-allowed;background-image:repeating-linear-gradient(-45deg,rgba(180,65,47,.06),rgba(180,65,47,.06) 8px,transparent 8px,transparent 16px)}
+.disp-tabla-semana .franja{padding:.45rem .5rem;font-size:.82rem}
+.disp-tabla-semana .franja-cab{font-size:.8rem}
 
 /* === CSS MODULO ISMAEL === */
 .notif-item.noleida .titulo{font-weight:600}
@@ -399,6 +441,73 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
   <section class="view" id="view-ficha-equipo">
     <div class="panel" id="ficha-equipo-contenido">
       <div class="vacio">Selecciona un equipo desde el catálogo para consultar su ficha técnica.</div>
+    </div>
+  </section>
+
+  <!-- HU-07: Consulta visual de disponibilidad por franjas horarias (CU-06, RF-14, RNF-03, RNF-05, RI-06, RI-08) -->
+  <section class="view" id="view-disponibilidad-equipo">
+    <div class="panel">
+      <div class="cabecera">
+        <div>
+          <h1>Disponibilidad y horarios</h1>
+          <p class="muted" id="disp-subtitulo" style="margin:0">Consulta en tiempo real de franjas horarias por equipo.</p>
+        </div>
+        <div class="acciones" style="margin:0">
+          <button type="button" class="btn mini sec" id="btn-disp-volver-ficha" hidden>Ver ficha técnica</button>
+          <button type="button" class="btn mini sec" data-nav="view-catalogo">Volver al catálogo</button>
+        </div>
+      </div>
+
+      <div class="disp-controles">
+        <div class="campo">
+          <label for="disp-equipo">Equipo</label>
+          <select id="disp-equipo"></select>
+        </div>
+        <div class="campo">
+          <label for="disp-fecha">Fecha de referencia</label>
+          <input id="disp-fecha" type="date">
+        </div>
+        <div class="campo">
+          <label>Vista</label>
+          <div class="disp-modo-grupo" role="group" aria-label="Modo de visualización">
+            <button type="button" id="btn-modo-dia" class="activo" data-disp-modo="dia">Día</button>
+            <button type="button" id="btn-modo-semana" data-disp-modo="semana">Semana</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label>Navegación</label>
+          <div class="disp-nav-fecha">
+            <button type="button" class="btn mini sec" id="btn-disp-prev" title="Periodo anterior">◀ Anterior</button>
+            <button type="button" class="btn mini sec" id="btn-disp-hoy">Hoy</button>
+            <button type="button" class="btn mini sec" id="btn-disp-next" title="Periodo siguiente">Siguiente ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="disp-estado-bar">
+        <span class="rt-badge" id="disp-rt-estado" aria-live="polite">
+          <span class="rt-dot conectando" id="disp-rt-dot"></span>
+          <span id="disp-rt-texto">Conectando tiempo real…</span>
+        </span>
+        <div class="disp-leyenda" aria-label="Leyenda de estados de franja">
+          <span class="leyenda-item"><span class="leyenda-muestra libre"></span>Libre (clicable)</span>
+          <span class="leyenda-item"><span class="leyenda-muestra ocupada"></span>Ocupada (Externo)</span>
+          <span class="leyenda-item"><span class="leyenda-muestra ocupada-uco"></span>Ocupada (UCO)</span>
+          <span class="leyenda-item"><span class="leyenda-muestra bloqueada"></span>Bloqueado / Mantenimiento</span>
+        </div>
+      </div>
+
+      <div id="disp-aviso-bloqueo" class="disp-aviso-mantenimiento" role="alert" hidden>
+        <span aria-hidden="true" style="font-size:1.25rem;line-height:1">⛔</span>
+        <div>
+          <strong>Equipo bloqueado / en mantenimiento</strong>
+          <p style="margin:.2rem 0 0">Este equipo se encuentra actualmente en mantenimiento o bloqueado operativamente y <strong>no admite reservas</strong> hasta su rehabilitación técnica (CU-06).</p>
+        </div>
+      </div>
+
+      <div id="disp-parrilla" aria-live="polite">
+        <div class="vacio">Selecciona un equipo para consultar su parrilla horaria.</div>
+      </div>
     </div>
   </section>
 
@@ -1007,17 +1116,25 @@ async function iniciarApp() {
 })();
 
 // === JS MODULO ADRI ===
-// Catálogo, filtrado combinable, ficha detallada y reservas. Dueño: Adri.
+// Catálogo, filtrado combinable, ficha detallada, disponibilidad en tiempo real (HU-07) y reservas. Dueño: Adri.
 const Adri = {
   equipos: [],
   equiposIndexados: [],
   reservas: [],
   equipoSeleccionadoId: null,
-  debounceTimer: null
+  debounceTimer: null,
+  // Estado HU-07 (Disponibilidad visual y Realtime)
+  dispEquipoId: null,
+  dispFecha: '',       // YYYY-MM-DD
+  dispModo: 'dia',     // 'dia' | 'semana'
+  dispReservas: [],
+  dispCanal: null,
+  dispCanalEquipoId: null
 };
 (function moduloAdri() {
   registrarVista('view-catalogo', { publica: true, onEnter: cargarEquipos });
   registrarVista('view-ficha-equipo', { publica: true, onEnter: renderFichaEquipo });
+  registrarVista('view-disponibilidad-equipo', { publica: true, onEnter: entrarDisponibilidad });
   registrarVista('view-reservas', { requiereAprobada: true, onEnter: () => { rellenarSelectEquipos(); cargarReservas(); } });
 
   App.hooksLogin.push(async () => {
@@ -1026,11 +1143,14 @@ const Adri = {
     suscribirTabla('reservas', 'reservas', () => cargarReservas(), `usuario_id=eq.${App.user.id}`);
   });
   App.hooksLogout.push(() => {
+    desuscribirDisponibilidad();
     Adri.equipos = [];
     Adri.equiposIndexados = [];
     Adri.reservas = [];
     Adri.equipoSeleccionadoId = null;
-    if (App.vistaActual === 'view-catalogo' || App.vistaActual === 'view-ficha-equipo') {
+    Adri.dispEquipoId = null;
+    Adri.dispReservas = [];
+    if (App.vistaActual === 'view-catalogo' || App.vistaActual === 'view-ficha-equipo' || App.vistaActual === 'view-disponibilidad-equipo') {
       cargarEquipos();
     }
   });
@@ -1115,7 +1235,9 @@ const Adri = {
     actualizarOpcionesLaboratorios(listaBase);
     renderEquipos();
     rellenarSelectEquipos();
+    rellenarSelectDisponibilidad();
     if (App.vistaActual === 'view-ficha-equipo') renderFichaEquipo();
+    if (App.vistaActual === 'view-disponibilidad-equipo') cargarYRenderizarDisponibilidad();
     if (typeof Ismael !== 'undefined') Ismael.rellenarEquipos();
   }
 
@@ -1183,7 +1305,10 @@ const Adri = {
         </div>
         <div class="equipo-card-footer">
           ${etiquetaAcceso}
-          <button type="button" class="btn mini" data-ver-ficha="${esc(e.id)}">Ver Ficha Técnica</button>
+          <div class="equipo-card-acciones">
+            <button type="button" class="btn mini sec" data-ver-ficha="${esc(e.id)}">Ver Ficha Técnica</button>
+            <button type="button" class="btn mini" data-ver-disponibilidad="${esc(e.id)}">Ver Disponibilidad / Horarios</button>
+          </div>
         </div>
       </article>`;
     }).join('');
@@ -1270,10 +1395,396 @@ const Adri = {
 
       <div class="acciones">
         <button type="button" class="btn sec" data-volver-catalogo>Volver al catálogo</button>
-        <button type="button" class="btn" id="btn-ficha-disponibilidad" data-equipo-reserva="${esc(equipo.id)}">Consultar disponibilidad / Reservar</button>
+        <button type="button" class="btn" id="btn-ficha-disponibilidad" data-ver-disponibilidad="${esc(equipo.id)}">Ver Disponibilidad / Horarios</button>
       </div>
     `;
   }
+
+  /* ===================== HU-07 · Disponibilidad visual y Realtime ===================== */
+
+  const pad2 = n => String(n).padStart(2, '0');
+  function fechaLocalISO(d = new Date()) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function parseFechaLocal(ymd) {
+    const [y, m, d] = String(ymd || fechaLocalISO()).split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+  }
+  function formatoDatetimeLocal(d) {
+    return `${fechaLocalISO(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function horaAMinutos(t, defecto = 8 * 60) {
+    if (!t) return defecto;
+    const [h, m] = String(t).split(':').map(Number);
+    return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : defecto;
+  }
+  function obtenerDiasPeriodo() {
+    const base = parseFechaLocal(Adri.dispFecha || fechaLocalISO());
+    if (Adri.dispModo === 'dia') return [base];
+    // Semana de lunes a domingo que contiene la fecha seleccionada
+    const diaSemana = (base.getDay() + 6) % 7; // 0 = lunes
+    const lunes = new Date(base);
+    lunes.setDate(base.getDate() - diaSemana);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(lunes);
+      d.setDate(lunes.getDate() + i);
+      return d;
+    });
+  }
+
+  function actualizarIndicadorRT(estado, texto) {
+    const dot = $('#disp-rt-dot');
+    const lbl = $('#disp-rt-texto');
+    if (!dot || !lbl) return;
+    dot.classList.toggle('conectando', estado !== 'live');
+    lbl.textContent = texto;
+  }
+
+  function desuscribirDisponibilidad() {
+    if (Adri.dispCanal) {
+      db.removeChannel(Adri.dispCanal);
+      Adri.dispCanal = null;
+      Adri.dispCanalEquipoId = null;
+    }
+  }
+
+  /** Suscripción Supabase Realtime (RNF-05 < 2s) a cambios en reservas y equipos del equipo activo. */
+  function suscribirDisponibilidadRealtime(equipoId) {
+    if (!equipoId) return desuscribirDisponibilidad();
+    if (Adri.dispCanal && Adri.dispCanalEquipoId === equipoId) return;
+    desuscribirDisponibilidad();
+    Adri.dispCanalEquipoId = equipoId;
+    actualizarIndicadorRT('conectando', 'Conectando actualización en tiempo real…');
+
+    Adri.dispCanal = db
+      .channel(`rt-disp-equipo-${equipoId}-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reservas', filter: `equipo_id=eq.${equipoId}` },
+        () => {
+          if (App.vistaActual !== 'view-disponibilidad-equipo') return;
+          cargarYRenderizarDisponibilidad(true);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'equipos', filter: `id=eq.${equipoId}` },
+        payload => {
+          if (payload.new && payload.new.id) {
+            const idx = Adri.equipos.findIndex(e => e.id === payload.new.id);
+            if (idx >= 0) Adri.equipos[idx] = { ...Adri.equipos[idx], ...payload.new };
+          }
+          if (App.vistaActual !== 'view-disponibilidad-equipo') return;
+          cargarYRenderizarDisponibilidad(true);
+        }
+      )
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          actualizarIndicadorRT('live', `En vivo · Actualizado ${hora}`);
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          actualizarIndicadorRT('conectando', 'Reconectando tiempo real…');
+        }
+      });
+  }
+
+  function rellenarSelectDisponibilidad() {
+    const sel = $('#disp-equipo');
+    if (!sel) return;
+    if (!Adri.equipos.length) {
+      sel.innerHTML = '<option value="">No hay equipos disponibles</option>';
+      return;
+    }
+    sel.innerHTML = Adri.equipos
+      .map(e => `<option value="${esc(e.id)}">${esc(e.codigo)} · ${esc(e.nombre)} (${esc(e.laboratorio)})</option>`)
+      .join('');
+    if (Adri.dispEquipoId && Adri.equipos.some(e => e.id === Adri.dispEquipoId)) {
+      sel.value = Adri.dispEquipoId;
+    } else {
+      Adri.dispEquipoId = Adri.equipos[0].id;
+      sel.value = Adri.dispEquipoId;
+    }
+  }
+
+  async function abrirDisponibilidadEquipo(equipoId) {
+    Adri.dispEquipoId = equipoId;
+    Adri.equipoSeleccionadoId = equipoId;
+    if (!Adri.equipos.length) {
+      await cargarEquipos();
+    }
+    navigateTo('view-disponibilidad-equipo');
+  }
+
+  async function entrarDisponibilidad() {
+    if (!Adri.dispFecha) Adri.dispFecha = fechaLocalISO();
+    $('#disp-fecha').value = Adri.dispFecha;
+    if (!Adri.equipos.length) {
+      await cargarEquipos();
+    }
+    rellenarSelectDisponibilidad();
+    if (!Adri.dispEquipoId && Adri.equipos.length) {
+      Adri.dispEquipoId = Adri.equipos[0].id;
+      $('#disp-equipo').value = Adri.dispEquipoId;
+    }
+    await cargarYRenderizarDisponibilidad();
+    suscribirDisponibilidadRealtime(Adri.dispEquipoId);
+  }
+
+  async function cargarYRenderizarDisponibilidad(esEventoRealtime = false) {
+    const equipoId = Adri.dispEquipoId;
+    const cont = $('#disp-parrilla');
+    const avisoBloqueo = $('#disp-aviso-bloqueo');
+    const btnFicha = $('#btn-disp-volver-ficha');
+
+    if (!equipoId) {
+      avisoBloqueo.hidden = true;
+      btnFicha.hidden = true;
+      cont.innerHTML = '<div class="vacio">No hay ningún equipo seleccionado.</div>';
+      return;
+    }
+
+    // Aseguramos leer el estado más reciente del equipo seleccionado
+    let equipo = Adri.equipos.find(e => e.id === equipoId);
+    if (!equipo || esEventoRealtime) {
+      const { data: eqFresh } = await db
+        .from('equipos')
+        .select('id,codigo,nombre,laboratorio,especificaciones,ubicacion_fisica,estado,acceso_publico,hora_apertura,hora_cierre')
+        .eq('id', equipoId)
+        .maybeSingle();
+      if (eqFresh) {
+        equipo = eqFresh;
+        const idx = Adri.equipos.findIndex(e => e.id === eqFresh.id);
+        if (idx >= 0) Adri.equipos[idx] = eqFresh;
+      }
+    }
+
+    if (!equipo) {
+      avisoBloqueo.hidden = true;
+      btnFicha.hidden = true;
+      cont.innerHTML = '<div class="vacio">El equipo seleccionado no está disponible o requiere iniciar sesión.</div>';
+      return;
+    }
+
+    btnFicha.hidden = false;
+    const aperturaTxt = String(equipo.hora_apertura || '08:00').slice(0, 5);
+    const cierreTxt = String(equipo.hora_cierre || '20:00').slice(0, 5);
+    $('#disp-subtitulo').textContent = `${equipo.codigo} · ${equipo.nombre} (${equipo.laboratorio}) · Horario ${aperturaTxt}–${cierreTxt}`;
+
+    const dias = obtenerDiasPeriodo();
+    const desde = new Date(dias[0]);
+    desde.setHours(0, 0, 0, 0);
+    const hasta = new Date(dias[dias.length - 1]);
+    hasta.setHours(23, 59, 59, 999);
+
+    // Consulta de reservas activas del equipo en el rango (sin exponer datos sensibles)
+    let reservas = [];
+    const { data, error } = await db
+      .from('reservas')
+      .select('id,fecha_inicio,fecha_fin,estado,prioridad_uco,perfiles(vinculacion)')
+      .eq('equipo_id', equipoId)
+      .in('estado', ['confirmada', 'pendiente_prioridad'])
+      .lt('fecha_inicio', hasta.toISOString())
+      .gt('fecha_fin', desde.toISOString())
+      .order('fecha_inicio', { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      reservas = data;
+    } else {
+      // Respaldo mediante RPC si RLS restringe la lectura directa de reservas de terceros
+      const { data: rpcData } = await db.rpc('disponibilidad_equipo', {
+        p_equipo: equipoId,
+        p_desde: desde.toISOString(),
+        p_hasta: hasta.toISOString()
+      });
+      reservas = (rpcData || []).map(r => ({
+        fecha_inicio: r.fecha_inicio,
+        fecha_fin: r.fecha_fin,
+        estado: r.estado || 'confirmada',
+        prioridad_uco: Boolean(r.prioridad_uco),
+        perfiles: r.vinculacion ? { vinculacion: r.vinculacion } : null
+      }));
+    }
+
+    Adri.dispReservas = reservas;
+    renderParrillaDisponibilidad(equipo, dias, reservas);
+
+    const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    actualizarIndicadorRT('live', `En vivo · Actualizado ${hora}`);
+  }
+
+  function clasificarReservaFranja(reserva) {
+    const vinc = reserva?.perfiles?.vinculacion
+      ? String(reserva.perfiles.vinculacion).toUpperCase()
+      : (reserva?.prioridad_uco ? 'UCO' : 'EXTERNO');
+    const esUco = vinc === 'UCO';
+    const estadoTxt = reserva?.estado === 'pendiente_prioridad' ? 'Pendiente prioridad' : 'Confirmada';
+    return { esUco, etiquetaVinc: esUco ? 'UCO' : 'Externo', estadoTxt };
+  }
+
+  function construirCeldaFranja(equipo, inicioSlot, finSlot, reservas, bloqueado, ahora) {
+    const horaTxt = `${pad2(inicioSlot.getHours())}:00–${pad2(finSlot.getHours())}:00`;
+
+    if (bloqueado) {
+      return `<div class="franja bloqueada" aria-disabled="true">
+        <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">⛔</span></div>
+        <div class="franja-meta">Bloqueado · Mantenimiento</div>
+      </div>`;
+    }
+
+    const solape = reservas.find(r => {
+      const rIni = new Date(r.fecha_inicio);
+      const rFin = new Date(r.fecha_fin);
+      return rIni < finSlot && rFin > inicioSlot;
+    });
+
+    if (solape) {
+      const { esUco, etiquetaVinc, estadoTxt } = clasificarReservaFranja(solape);
+      const clase = esUco ? 'ocupada-uco' : 'ocupada';
+      const icono = esUco ? '🔒' : '⏳';
+      return `<div class="franja ${clase}" aria-disabled="true">
+        <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">${icono}</span></div>
+        <div class="franja-meta">${esc(estadoTxt)} · <strong>${esc(etiquetaVinc)}</strong></div>
+      </div>`;
+    }
+
+    if (finSlot <= ahora) {
+      return `<div class="franja pasada" aria-disabled="true">
+        <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">·</span></div>
+        <div class="franja-meta">Franja pasada</div>
+      </div>`;
+    }
+
+    return `<button type="button" class="franja libre"
+      data-reservar-inicio="${esc(formatoDatetimeLocal(inicioSlot))}"
+      data-reservar-fin="${esc(formatoDatetimeLocal(finSlot))}"
+      title="Clic para iniciar reserva de ${horaTxt}">
+      <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">✓</span></div>
+      <div class="franja-meta">Libre · Clic para reservar</div>
+    </button>`;
+  }
+
+  function renderParrillaDisponibilidad(equipo, dias, reservas) {
+    const cont = $('#disp-parrilla');
+    const bloqueado = equipo.estado === 'bloqueado_mantenimiento';
+    $('#disp-aviso-bloqueo').hidden = !bloqueado;
+
+    const minApertura = horaAMinutos(equipo.hora_apertura, 8 * 60);
+    const minCierre = horaAMinutos(equipo.hora_cierre, 20 * 60);
+    const horaInicio = Math.floor(minApertura / 60);
+    const horaFin = Math.ceil(minCierre / 60);
+    const horas = [];
+    for (let h = horaInicio; h < horaFin; h++) horas.push(h);
+
+    if (!horas.length) {
+      cont.innerHTML = '<div class="vacio">El equipo no tiene un horario operativo válido configurado.</div>';
+      return;
+    }
+
+    const ahora = new Date();
+
+    if (Adri.dispModo === 'dia') {
+      const dia = dias[0];
+      const tituloDia = dia.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const tarjetas = horas.map(h => {
+        const ini = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), h, 0, 0, 0);
+        const fin = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), h + 1, 0, 0, 0);
+        return construirCeldaFranja(equipo, ini, fin, reservas, bloqueado, ahora);
+      }).join('');
+
+      cont.innerHTML = `
+        <h2 style="text-transform:capitalize;margin-bottom:.75rem">${esc(tituloDia)}</h2>
+        <div class="disp-grid-dia">${tarjetas}</div>`;
+      return;
+    }
+
+    // Vista semanal (tabla lunes a domingo x bloques de 1 hora)
+    const cabDias = dias.map(d => {
+      const label = d.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      return `<th style="text-transform:capitalize">${esc(label)}</th>`;
+    }).join('');
+
+    const filas = horas.map(h => {
+      const celdas = dias.map(d => {
+        const ini = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, 0, 0);
+        const fin = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h + 1, 0, 0, 0);
+        return `<td>${construirCeldaFranja(equipo, ini, fin, reservas, bloqueado, ahora)}</td>`;
+      }).join('');
+      return `<tr><td class="celda-hora">${pad2(h)}:00</td>${celdas}</tr>`;
+    }).join('');
+
+    cont.innerHTML = `
+      <div class="disp-semana-wrap">
+        <table class="disp-tabla-semana">
+          <thead><tr><th class="col-hora">Hora</th>${cabDias}</tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // Eventos de la vista de disponibilidad (HU-07)
+  $('#disp-equipo').addEventListener('change', async e => {
+    Adri.dispEquipoId = e.target.value;
+    Adri.equipoSeleccionadoId = e.target.value;
+    await cargarYRenderizarDisponibilidad();
+    suscribirDisponibilidadRealtime(Adri.dispEquipoId);
+  });
+
+  $('#disp-fecha').addEventListener('change', e => {
+    Adri.dispFecha = e.target.value || fechaLocalISO();
+    cargarYRenderizarDisponibilidad();
+  });
+
+  $$('[data-disp-modo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      Adri.dispModo = btn.dataset.dispModo;
+      $$('[data-disp-modo]').forEach(b => b.classList.toggle('activo', b === btn));
+      cargarYRenderizarDisponibilidad();
+    });
+  });
+
+  function desplazarFechaDisponibilidad(paso) {
+    const base = parseFechaLocal(Adri.dispFecha || fechaLocalISO());
+    base.setDate(base.getDate() + (Adri.dispModo === 'semana' ? paso * 7 : paso));
+    Adri.dispFecha = fechaLocalISO(base);
+    $('#disp-fecha').value = Adri.dispFecha;
+    cargarYRenderizarDisponibilidad();
+  }
+  $('#btn-disp-prev').addEventListener('click', () => desplazarFechaDisponibilidad(-1));
+  $('#btn-disp-next').addEventListener('click', () => desplazarFechaDisponibilidad(1));
+  $('#btn-disp-hoy').addEventListener('click', () => {
+    Adri.dispFecha = fechaLocalISO();
+    $('#disp-fecha').value = Adri.dispFecha;
+    cargarYRenderizarDisponibilidad();
+  });
+
+  $('#btn-disp-volver-ficha').addEventListener('click', () => {
+    if (Adri.dispEquipoId) abrirFichaEquipo(Adri.dispEquipoId);
+  });
+
+  // Clic en una franja libre: inicia reserva pre-rellenada
+  $('#disp-parrilla').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-reservar-inicio]');
+    if (!btn) return;
+    if (!App.user) {
+      mostrarAlerta('Inicia sesión para reservar esta franja horaria.', 'aviso');
+      navigateTo('view-login');
+      return;
+    }
+    if (App.perfil?.estado_cuenta !== 'aprobada') {
+      mostrarAlerta('Tu cuenta debe estar aprobada por un administrador para reservar equipos.', 'aviso');
+      return;
+    }
+    const inicioVal = btn.dataset.reservarInicio;
+    const finVal = btn.dataset.reservarFin;
+    const equipoId = Adri.dispEquipoId;
+    navigateTo('view-reservas');
+    if (equipoId && $(`#res-equipo option[value="${equipoId}"]`)) {
+      $('#res-equipo').value = equipoId;
+    }
+    $('#res-inicio').value = inicioVal;
+    $('#res-fin').value = finVal;
+    mostrarAlerta('Franja seleccionada. Confirma los datos para completar tu reserva.', 'info', 3500);
+  });
 
   // Eventos de búsqueda y filtros combinables (HU-06)
   $('#filtro-equipos').addEventListener('input', programarFiltradoConDebounce);
@@ -1288,6 +1799,11 @@ const Adri = {
       limpiarFiltrosCatalogo();
       return;
     }
+    const btnDisp = e.target.closest('[data-ver-disponibilidad]');
+    if (btnDisp) {
+      abrirDisponibilidadEquipo(btnDisp.dataset.verDisponibilidad);
+      return;
+    }
     const btnFicha = e.target.closest('[data-ver-ficha]');
     if (btnFicha) {
       abrirFichaEquipo(btnFicha.dataset.verFicha);
@@ -1299,22 +1815,9 @@ const Adri = {
       navigateTo('view-catalogo');
       return;
     }
-    const btnDisp = e.target.closest('[data-equipo-reserva]');
+    const btnDisp = e.target.closest('[data-ver-disponibilidad]');
     if (btnDisp) {
-      const equipoId = btnDisp.dataset.equipoReserva;
-      if (!App.user) {
-        mostrarAlerta('Inicia sesión para consultar la disponibilidad y realizar una reserva.', 'aviso');
-        navigateTo('view-login');
-        return;
-      }
-      if (App.perfil?.estado_cuenta !== 'aprobada') {
-        mostrarAlerta('Tu cuenta debe estar aprobada por un administrador para reservar equipos.', 'aviso');
-        return;
-      }
-      navigateTo('view-reservas');
-      if ($('#res-equipo option[value="' + equipoId + '"]')) {
-        $('#res-equipo').value = equipoId;
-      }
+      abrirDisponibilidadEquipo(btnDisp.dataset.verDisponibilidad);
     }
   });
 
