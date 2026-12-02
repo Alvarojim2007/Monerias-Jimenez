@@ -6,7 +6,7 @@
 <title>CICT · Gestión de Equipos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <!-- Supabase JS v2 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -19,81 +19,218 @@
 
 <style>
 /* === CSS GLOBAL === */
+/* ==========================================================================
+   SISTEMA DE DISEÑO CICT · UCO  —  guía rápida de clases reutilizables
+   --------------------------------------------------------------------------
+   Botones .......... .btn-primary  .btn-secondary  .btn-danger  .btn-success
+                      (+ .btn-sm  .btn-block)
+   Tarjetas ......... .card  > .card-header / (contenido) / .card-footer
+   Formularios ...... .form-grid > .form-group > label + .form-control
+                      (+ .form-help  .form-error  .is-invalid)
+   Tablas ........... .table-responsive > table.table-cict  (+ .num  .col-acciones)
+   Insignias ........ .badge-disponible  .badge-ocupado  .badge-pendiente
+                      .badge-bloqueado  .badge-uco  .badge-externo
+   Modales .......... .modal-overlay > .modal-box > .modal-header/.modal-body/.modal-footer
+                      (se abre/cierra con el atributo hidden del overlay)
+   Utilidades ....... .grid-cards  .muted  .vacio  .acciones  .sr-only
+   Compatibilidad ... .btn  .btn.sec  .btn.peligro  .btn.mini  .panel  .campo
+                      siguen funcionando igual que antes.
+   ========================================================================== */
 :root{
-  --bone:#F2F4F1; --panel:#FFFFFF; --ink:#12262B; --ink-soft:#4A5E63;
-  --teal:#1F6F6B; --teal-dark:#174F4C; --amber:#D99A1E; --red:#B4412F; --green:#2E8B57;
-  --rule:#CBD5D2; --focus:#1F6F6B;
-  --r:3px; --nav-h:52px;
+  /* Identidad institucional UCO / CICT */
+  --uco-azul:#003366; --uco-azul-oscuro:#00274D; --uco-cielo:#7FB5F5;
+  --accent:#0066CC; --accent-dark:#004C99; --accent-soft:#E6F0FA;
+  --text:#1E293B; --text-soft:#475569;
+  --bg:#F8FAFC; --surface:#FFFFFF; --line:#CBD5E1; --line-soft:#E2E8F0;
+  /* Estados semánticos */
+  --ok:#16A34A;     --ok-strong:#15803D;    --ok-bg:#DCFCE7;     --ok-ink:#166534;
+  --warn:#D97706;   --warn-bg:#FEF3C7;      --warn-ink:#92400E;
+  --danger:#DC2626; --danger-dark:#B91C1C;  --danger-bg:#FEE2E2; --danger-ink:#991B1B;
+  /* Forma y elevación */
+  --r:6px; --r-lg:10px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.08);
+  --shadow-md:0 4px 14px rgba(15,23,42,.12);
+  --nav-h:60px;
+  /* Alias de compatibilidad: los módulos de Álvaro, Adri e Ismael usan estos nombres */
+  --bone:var(--bg); --panel:var(--surface); --ink:var(--text); --ink-soft:var(--text-soft);
+  --teal:var(--accent); --teal-dark:var(--accent-dark);
+  --amber:var(--warn); --red:var(--danger); --green:var(--ok);
+  --rule:var(--line); --focus:var(--accent);
 }
+@media (min-width:1024px){ :root{ --nav-h:104px } }
+
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--nav-h) + .5rem);-webkit-text-size-adjust:100%}
 html,body{margin:0}
-body{font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bone);color:var(--ink);line-height:1.5;font-size:15px}
-h1,h2,h3{margin:0 0 .5rem;line-height:1.25;font-weight:600}
-h1{font-size:1.6rem} h2{font-size:1.2rem} h3{font-size:1rem}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:15px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0 0 .5rem;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+h1{font-size:1.6rem;color:var(--uco-azul)} h2{font-size:1.2rem;color:var(--uco-azul)} h3{font-size:1rem}
 p{margin:.25rem 0 .75rem}
-a{color:var(--teal)}
+a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-/* Navbar */
-#navbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.25rem;height:var(--nav-h);padding:0 1rem;background:var(--ink);color:#fff;overflow-x:auto}
-#navbar .marca{font-weight:600;letter-spacing:.02em;margin-right:1rem;white-space:nowrap}
-#navbar .marca small{font-weight:400;opacity:.7;margin-left:.4rem}
-#navbar button{background:none;border:0;color:#D5E0DE;padding:.5rem .7rem;border-radius:var(--r);cursor:pointer;font:inherit;white-space:nowrap;position:relative}
-#navbar button:hover{background:rgba(255,255,255,.08)}
-#navbar button.activo{color:#fff;box-shadow:inset 0 -2px 0 var(--amber)}
-#navbar .espacio{flex:1}
-.badge{display:inline-block;min-width:1.2rem;padding:0 .35rem;margin-left:.3rem;border-radius:10px;background:var(--amber);color:var(--ink);font-size:.75rem;font-weight:600;text-align:center}
+/* ---------- Cabecera y navegación (sticky, responsive) ---------- */
+#navbar{position:sticky;top:0;z-index:20;background:var(--uco-azul);color:#fff;box-shadow:0 2px 8px rgba(0,20,51,.28)}
+#navbar :focus-visible{outline-color:#fff}
+#navbar .nav-top,#navbar .nav-menu{padding-inline:max(1rem,calc((100% - 1180px)/2 + 1rem))}
+#navbar .nav-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem .75rem;min-height:var(--nav-h);padding-block:.5rem}
+#navbar .marca{display:flex;align-items:center;gap:.75rem;min-width:0;color:#fff}
+#navbar .marca-logo{flex:none;display:grid;place-items:center;width:2.9rem;height:2.4rem;border-radius:8px;background:#fff;color:var(--uco-azul);font-weight:700;font-size:.78rem;letter-spacing:.03em}
+#navbar .marca-texto{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+#navbar .marca-texto strong{font-size:1.1rem;font-weight:700;letter-spacing:.02em}
+#navbar .marca-texto small{font-size:.72rem;font-weight:400;color:#BBD3EE}
+#navbar .nav-toggle{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;padding:.4rem .85rem;border:1px solid rgba(255,255,255,.4);border-radius:var(--r);background:transparent;color:#fff;font:inherit;font-weight:500;cursor:pointer}
+#navbar .nav-toggle:hover{background:rgba(255,255,255,.1)}
 
-/* Contenedor y vistas */
-#app{max-width:1040px;margin:0 auto;padding:1.5rem 1rem 3rem}
+/* Badge del usuario activo (nombre · rol · vinculación; lo rellena el JS de Álvaro) */
+#navbar #nav-usuario{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:.35rem;max-width:100%;padding:.25rem .8rem;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#E2EEFB;font-size:.82rem;white-space:nowrap}
+#navbar #nav-usuario:empty{display:none}
+#navbar #nav-usuario strong{max-width:14rem;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:#fff}
+
+/* Menú: columna desplegable en móvil, barra horizontal en escritorio */
+#navbar .nav-menu{display:none;flex-direction:column;background:var(--uco-azul-oscuro);padding-block:.35rem}
+#navbar .nav-menu.abierto{display:flex}
+#navbar .nav-menu .espacio{display:none}
+#navbar .nav-menu button{display:flex;align-items:center;gap:.3rem;min-height:46px;padding:.6rem .9rem;border:0;border-top:1px solid rgba(255,255,255,.07);border-radius:0;background:none;color:#CFE0F5;font:inherit;font-size:.92rem;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer;position:relative}
+#navbar .nav-menu button:first-child{border-top:0}
+#navbar .nav-menu button:hover{background:rgba(255,255,255,.1);color:#fff}
+#navbar .nav-menu button.activo{color:#fff;background:rgba(255,255,255,.08);box-shadow:inset 3px 0 0 var(--uco-cielo)}
+/* Sustituye el estilo antiguo de "Cerrar sesión" (sticky) sin tocar el módulo de Álvaro */
+#navbar .nav-menu #btn-logout{position:static;margin:.35rem 0 .2rem;border:1px solid rgba(255,255,255,.3);border-radius:var(--r);background:none;box-shadow:none;justify-content:center;color:#fff}
+#navbar .nav-menu #btn-logout:hover{background:rgba(255,255,255,.14)}
+.badge{display:inline-block;min-width:1.2rem;padding:0 .35rem;margin-left:.3rem;border-radius:10px;background:var(--warn);color:var(--text);font-size:.75rem;font-weight:700;text-align:center}
+
+@media (min-width:1024px){
+  #navbar .nav-top{grid-template-columns:minmax(0,1fr) auto;min-height:60px}
+  #navbar .nav-toggle{display:none}
+  #navbar #nav-usuario{grid-column:auto;justify-self:end}
+  #navbar .nav-menu{display:flex;flex-direction:row;align-items:center;gap:.1rem;min-height:44px;padding-block:0}
+  #navbar .nav-menu .espacio{display:block;flex:1}
+  #navbar .nav-menu button{justify-content:center;min-height:44px;padding:.55rem .95rem;border-top:0;text-align:center}
+  #navbar .nav-menu button.activo{background:none;box-shadow:inset 0 -3px 0 var(--uco-cielo)}
+  #navbar .nav-menu #btn-logout{margin:0 0 0 .5rem;min-height:34px;padding:.25rem .85rem}
+}
+
+/* ---------- Contenedor principal y vistas ---------- */
+#app{max-width:1180px;min-height:calc(100vh - var(--nav-h));margin:0 auto;padding:1.5rem 1rem 3rem}
 .view{display:none}
 .view.activa{display:block}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);padding:1.25rem;margin-bottom:1.25rem}
+@media (prefers-reduced-motion:no-preference){ .view.activa{animation:vista-entra .18s ease-out} @keyframes vista-entra{from{opacity:0}to{opacity:1}} }
 .cabecera{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
-.muted{color:var(--ink-soft)}
-.vacio{padding:1.5rem;text-align:center;color:var(--ink-soft);border:1px dashed var(--rule);border-radius:var(--r)}
-#banner-config{background:#FFF3D6;border-bottom:1px solid var(--amber);padding:.6rem 1rem;text-align:center}
+.muted{color:var(--text-soft)}
+.vacio{padding:1.5rem;text-align:center;color:var(--text-soft);border:1px dashed var(--line);border-radius:var(--r);background:var(--surface)}
+#banner-config{background:var(--warn-bg);border-bottom:1px solid var(--warn);padding:.6rem 1rem;text-align:center}
+.grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.grid-cards>.card{margin-bottom:0}
 
-/* Formularios y botones */
+/* ---------- Tarjetas (.card; .panel se mantiene como alias) ---------- */
+.panel,.card{--card-pad:1.25rem;background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:var(--card-pad);margin-bottom:1.25rem;box-shadow:var(--shadow-sm)}
+.card-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:calc(-1*var(--card-pad)) calc(-1*var(--card-pad)) 1rem;padding:.85rem var(--card-pad);border-bottom:1px solid var(--line-soft);background:var(--accent-soft);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.card-header h2,.card-header h3{margin:0}
+.card-footer{display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap;margin:1rem calc(-1*var(--card-pad)) calc(-1*var(--card-pad));padding:.85rem var(--card-pad);border-top:1px solid var(--line-soft);background:var(--bg);border-radius:0 0 var(--r-lg) var(--r-lg)}
+.card-interactive{transition:border-color .15s,box-shadow .15s}
+.card-interactive:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
+
+/* ---------- Formularios ---------- */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem}
-.campo{display:flex;flex-direction:column;gap:.25rem}
-.campo.ancho{grid-column:1/-1}
-label{font-weight:500;font-size:.9rem}
-input,select,textarea{font:inherit;color:inherit;padding:.5rem .6rem;border:1px solid #9FB0AC;border-radius:var(--r);background:#fff}
+.campo,.form-group{display:flex;flex-direction:column;gap:.3rem}
+.campo.ancho,.form-group.ancho{grid-column:1/-1}
+label{font-weight:500;font-size:.9rem;color:var(--text)}
+input:where(:not([type=checkbox]):not([type=radio])),select,textarea,.form-control{font:inherit;color:var(--text);min-height:40px;padding:.5rem .7rem;border:1px solid #94A3B8;border-radius:var(--r);background:#fff;transition:border-color .15s,box-shadow .15s}
 textarea{min-height:90px;resize:vertical}
+.form-control{width:100%}
+input:where(:not([type=checkbox]):not([type=radio])):focus,select:focus,textarea:focus,.form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,102,204,.2)}
+input:disabled,select:disabled,textarea:disabled,.form-control:disabled{background:#F1F5F9;color:var(--text-soft);cursor:not-allowed}
+input[type=checkbox],input[type=radio]{width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.form-control.is-invalid{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.form-help{margin:0;color:var(--text-soft);font-size:.82rem}
+.form-error{margin:0;color:var(--danger);font-size:.84rem;font-weight:500}
 .check{flex-direction:row;align-items:flex-start;gap:.5rem}
 .check input{margin-top:.25rem}
-.btn{font:inherit;font-weight:500;padding:.5rem .95rem;border-radius:var(--r);border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
-.btn:hover{background:var(--teal-dark)}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.btn.sec{background:transparent;color:var(--teal)}
-.btn.sec:hover{background:rgba(31,111,107,.08)}
-.btn.peligro{background:var(--red);border-color:var(--red)}
-.btn.mini{padding:.2rem .55rem;font-size:.85rem}
+
+/* ---------- Botones ---------- */
+.btn,.btn-primary,.btn-secondary,.btn-danger,.btn-success{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:40px;padding:.5rem 1.05rem;border:1px solid transparent;border-radius:var(--r);font:inherit;font-weight:500;line-height:1.25;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.btn,.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover,.btn-primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn-secondary,.btn.sec{background:#fff;border-color:var(--accent);color:var(--accent)}
+.btn-secondary:hover,.btn.sec:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark)}
+.btn-danger,.btn.peligro{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn-danger:hover,.btn.peligro:hover{background:var(--danger-dark);border-color:var(--danger-dark)}
+.btn-success{background:var(--ok-strong);border-color:var(--ok-strong);color:#fff}
+.btn-success:hover{background:var(--ok-ink);border-color:var(--ok-ink)}
+.btn:disabled,.btn-primary:disabled,.btn-secondary:disabled,.btn-danger:disabled,.btn-success:disabled{opacity:.55;cursor:not-allowed}
+.btn.mini,.btn-sm{min-height:32px;padding:.2rem .65rem;font-size:.85rem}
+.btn-block{display:flex;width:100%}
 .acciones{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
 
-/* Listado tipo registro de laboratorio */
-.registro{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
-.registro li{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:center;padding:.8rem .25rem;border-bottom:1px solid var(--rule)}
+/* ---------- Tablas administrativas ---------- */
+.table-responsive{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);-webkit-overflow-scrolling:touch}
+.table-cict{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+.table-cict caption{padding:.75rem .9rem;text-align:left;font-weight:600;color:var(--uco-azul)}
+.table-cict thead th{padding:.7rem .9rem;background:var(--uco-azul);color:#fff;font-size:.76rem;font-weight:600;letter-spacing:.04em;text-align:left;text-transform:uppercase;white-space:nowrap}
+.table-cict td{padding:.7rem .9rem;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.table-cict tbody tr:nth-child(even){background:var(--bg)}
+.table-cict tbody tr:hover{background:var(--accent-soft)}
+.table-cict tbody tr:last-child td{border-bottom:0}
+.table-cict .num{text-align:right}
+.table-cict .col-acciones{text-align:right;white-space:nowrap}
+
+/* ---------- Insignias de estado y vinculación ---------- */
+.badge-disponible,.badge-ocupado,.badge-pendiente,.badge-bloqueado,.badge-uco,.badge-externo{display:inline-flex;align-items:center;gap:.4rem;margin-left:0;min-width:0;padding:.12rem .6rem;border:1px solid transparent;border-radius:999px;font-size:.78rem;font-weight:600;line-height:1.5;white-space:nowrap}
+.badge-disponible::before,.badge-ocupado::before,.badge-pendiente::before,.badge-bloqueado::before{content:'';width:.5rem;height:.5rem;border-radius:50%}
+.badge-disponible{background:var(--ok-bg);border-color:#86EFAC;color:var(--ok-ink)}
+.badge-disponible::before{background:var(--ok)}
+.badge-ocupado,.badge-pendiente{background:var(--warn-bg);border-color:#FCD34D;color:var(--warn-ink)}
+.badge-ocupado::before,.badge-pendiente::before{background:var(--warn)}
+.badge-bloqueado{background:var(--danger-bg);border-color:#FCA5A5;color:var(--danger-ink)}
+.badge-bloqueado::before{background:var(--danger)}
+.badge-uco{background:var(--uco-azul);border-color:var(--uco-azul);color:#fff}
+.badge-externo{background:#F1F5F9;border-color:var(--line);color:#334155}
+
+/* ---------- Modales ---------- */
+.modal-overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.6)}
+.modal-box{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:calc(100vh - 2rem);overflow:hidden;background:var(--surface);border-radius:var(--r-lg);box-shadow:0 20px 50px rgba(15,23,42,.35)}
+.modal-box.modal-sm{max-width:400px}
+.modal-box.modal-lg{max-width:760px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line-soft)}
+.modal-header h2{margin:0;font-size:1.1rem}
+.modal-body{flex:1 1 auto;padding:1.25rem;overflow-y:auto}
+.modal-footer{display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap;padding:.9rem 1.25rem;border-top:1px solid var(--line-soft);background:var(--bg)}
+@media (prefers-reduced-motion:no-preference){ .modal-box{animation:modal-entra .18s ease-out} @keyframes modal-entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}} }
+
+/* ---------- Listado tipo registro de laboratorio ---------- */
+.registro{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.registro li{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:center;padding:.8rem .25rem;border-bottom:1px solid var(--line)}
 .registro .codigo{font-variant-numeric:tabular-nums;font-weight:600;min-width:5.5rem}
-.registro .sub{font-size:.88rem;color:var(--ink-soft)}
+.registro .sub{font-size:.88rem;color:var(--text-soft)}
 @media (max-width:640px){.registro li{grid-template-columns:1fr}}
 
-/* Piloto de estado (motivo visual del producto) */
+/* ---------- Piloto de estado (motivo visual del producto) ---------- */
 .piloto{display:inline-flex;align-items:center;gap:.45rem;font-size:.85rem;white-space:nowrap}
-.piloto::before{content:'';width:.7rem;height:.7rem;border-radius:50%;background:var(--ink-soft);box-shadow:0 0 0 3px rgba(18,38,43,.1)}
-.piloto.ok::before{background:var(--green);box-shadow:0 0 0 3px rgba(46,139,87,.22)}
-.piloto.warn::before{background:var(--amber);box-shadow:0 0 0 3px rgba(217,154,30,.28)}
-.piloto.err::before{background:var(--red);box-shadow:0 0 0 3px rgba(180,65,47,.22)}
+.piloto::before{content:'';width:.7rem;height:.7rem;border-radius:50%;background:var(--text-soft);box-shadow:0 0 0 3px rgba(30,41,59,.1)}
+.piloto.ok::before{background:var(--ok);box-shadow:0 0 0 3px rgba(22,163,74,.22)}
+.piloto.warn::before{background:var(--warn);box-shadow:0 0 0 3px rgba(217,119,6,.26)}
+.piloto.err::before{background:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.22)}
 
-/* Toasts */
+/* ---------- Avisos emergentes (toasts) ---------- */
 #toast-container{position:fixed;top:calc(var(--nav-h) + .75rem);right:1rem;z-index:50;display:flex;flex-direction:column;gap:.5rem;max-width:min(380px,calc(100vw - 2rem))}
-.toast{padding:.7rem .9rem;border-radius:var(--r);background:var(--ink);color:#fff;border-left:5px solid var(--teal);box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.toast-exito{border-left-color:var(--green)}
-.toast-error{border-left-color:var(--red)}
-.toast-aviso{border-left-color:var(--amber)}
+.toast{padding:.7rem .9rem;border-radius:var(--r);background:var(--text);color:#fff;border-left:5px solid var(--accent);box-shadow:var(--shadow-md)}
+.toast-exito{border-left-color:var(--ok)}
+.toast-error{border-left-color:var(--danger)}
+.toast-aviso{border-left-color:var(--warn)}
 @media (prefers-reduced-motion:no-preference){ .toast{animation:entra .18s ease-out} @keyframes entra{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}} }
+
+/* ---------- Ajustes móvil ---------- */
+@media (max-width:640px){
+  h1{font-size:1.35rem}
+  .panel,.card{--card-pad:1rem}
+  #navbar .marca-logo{width:2.5rem;height:2.1rem;font-size:.7rem}
+  #navbar .marca-texto strong{font-size:1rem}
+  #navbar .marca-texto small{font-size:.66rem}
+  #navbar #nav-usuario strong{max-width:9rem}
+}
 
 /* === CSS MODULO ALVARO === */
 .auth-caja{max-width:520px;margin:2rem auto}
@@ -204,20 +341,48 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 
 <!-- === HTML NAVBAR Y CONTENEDOR PRINCIPAL === -->
 <nav id="navbar" aria-label="Navegación principal">
-  <span class="marca">CICT<small>Gestión de equipos</small></span>
-  <button data-nav="view-inicio" data-sesion>Inicio</button>
-  <button data-nav="view-catalogo">Catálogo de Equipos</button>
-  <button data-nav="view-reservas" data-sesion>Reservas</button>
-  <button data-nav="view-incidencias" data-sesion>Incidencias</button>
-  <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
-  <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
-  <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
-  <span class="espacio"></span>
-  <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
-  <span class="nav-usuario" id="nav-usuario" data-sesion hidden aria-live="polite"></span>
-  <button data-nav="view-perfil" data-sesion>Mi perfil</button>
-  <button id="btn-logout" data-sesion>Cerrar sesión</button>
+  <div class="nav-top">
+    <span class="marca">
+      <span class="marca-logo" aria-hidden="true">CICT</span>
+      <span class="marca-texto">
+        <strong>CICT<span class="sr-only"> —</span></strong>
+        <small>Sistema de Gestión de Equipamiento Científico (Monerías Jiménez S.L.)</small>
+      </span>
+    </span>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu"><span aria-hidden="true">☰</span><span class="nav-toggle-txt">Menú</span></button>
+    <span class="nav-usuario" id="nav-usuario" data-sesion hidden aria-live="polite"></span>
+  </div>
+  <div class="nav-menu" id="nav-menu">
+    <button data-nav="view-inicio" data-sesion>Inicio</button>
+    <button data-nav="view-catalogo">Catálogo de Equipos</button>
+    <button data-nav="view-reservas" data-sesion>Reservas</button>
+    <button data-nav="view-incidencias" data-sesion>Incidencias</button>
+    <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
+    <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
+    <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
+    <span class="espacio"></span>
+    <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
+    <button data-nav="view-perfil" data-sesion>Mi perfil</button>
+    <button id="btn-logout" data-sesion>Cerrar sesión</button>
+  </div>
 </nav>
+<script>
+/* Menú móvil (solo UI, no toca el estado de la aplicación) */
+(function () {
+  const nav = document.getElementById('navbar'), btn = document.getElementById('nav-toggle'), menu = document.getElementById('nav-menu');
+  if (!nav || !btn || !menu) return;
+  const fijar = abierto => {
+    menu.classList.toggle('abierto', abierto);
+    btn.setAttribute('aria-expanded', String(abierto));
+    btn.querySelector('.nav-toggle-txt').textContent = abierto ? 'Cerrar' : 'Menú';
+  };
+  btn.addEventListener('click', () => fijar(!menu.classList.contains('abierto')));
+  menu.addEventListener('click', e => { if (e.target.closest('button')) fijar(false); });
+  document.addEventListener('click', e => { if (!nav.contains(e.target)) fijar(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('abierto')) { fijar(false); btn.focus(); } });
+  window.matchMedia('(min-width:1024px)').addEventListener('change', e => { if (e.matches) fijar(false); });
+})();
+</script>
 
 <div id="toast-container" aria-live="polite"></div>
 
