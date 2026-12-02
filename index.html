@@ -362,6 +362,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
     <span class="espacio"></span>
     <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
+    <button data-nav="view-login" data-solo-anonimo-core>Iniciar sesión</button>
     <button data-nav="view-perfil" data-sesion>Mi perfil</button>
     <button id="btn-logout" data-sesion>Cerrar sesión</button>
   </div>
@@ -394,6 +395,10 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
       <h1 id="inicio-saludo">Bienvenido</h1>
       <p class="muted" id="inicio-detalle"></p>
       <div id="inicio-aviso" class="muted"></div>
+    </div>
+    <div class="panel" id="inicio-accesos-panel" hidden>
+      <h2>Accesos directos</h2>
+      <div class="grid-cards" id="inicio-accesos"></div>
     </div>
   </section>
 
@@ -794,7 +799,7 @@ function navigateTo(viewId) {
     mostrarAlerta('Tu cuenta aún no está aprobada por un administrador.', 'aviso');
     return navigateTo('view-inicio');
   }
-  if (App.user && cfg.roles && !cfg.roles.includes(App.perfil?.rol)) {
+  if (App.user && !puedeAcceder(viewId)) {
     mostrarAlerta('No tienes permisos para acceder a esta sección.', 'error');
     return navigateTo('view-inicio');
   }
@@ -812,12 +817,27 @@ window.addEventListener('hashchange', () => {
   if (id && id !== App.vistaActual && document.getElementById(id)) navigateTo(id);
 });
 
+/** Única regla de acceso: la usan el router (navigateTo) y el menú, así nunca se muestra un enlace vetado. */
+function puedeAcceder(viewId) {
+  const cfg = App.vistas[viewId] || {};
+  if (!App.user) return !!cfg.publica;
+  if (cfg.requiereAprobada && App.perfil?.estado_cuenta !== 'aprobada') return false;
+  if (cfg.roles && !cfg.roles.includes(App.perfil?.rol)) return false;
+  return true;
+}
+
 function actualizarNavbar() {
   const rol = App.perfil?.rol;
-  $$('#navbar [data-sesion]').forEach(b => {
+  $$('#navbar [data-nav]').forEach(b => {
     const roles = b.dataset.roles ? b.dataset.roles.split(',') : null;
-    b.hidden = !App.user || (roles && !roles.includes(rol));
+    let visible = puedeAcceder(b.dataset.nav);
+    if (b.hasAttribute('data-sesion') && !App.user) visible = false;
+    if (roles && !roles.includes(rol)) visible = false;
+    if (b.hasAttribute('data-solo-anonimo-core')) visible = !App.user;
+    if (b.hasAttribute('data-solo-anonimo')) return; // lo gestiona el módulo de identidad
+    b.hidden = !visible;
   });
+  const sesion = $('#btn-logout'); if (sesion) sesion.hidden = !App.user;
 }
 
 /* ---------- Sesión y perfil ---------- */
@@ -827,7 +847,7 @@ async function cargarPerfil() {
   App.perfil = data;
 }
 
-async function aplicarSesion(session) {
+async function aplicarSesion(session, opciones = {}) {
   const mismoUsuario = session?.user?.id && session.user.id === App.user?.id;
   App.session = session;
   App.user = session?.user ?? null;
@@ -838,7 +858,8 @@ async function aplicarSesion(session) {
     cancelarSuscripciones();
     App.hooksLogout.forEach(f => f());
     actualizarNavbar();
-    navigateTo('view-login');
+    renderInicio();
+    navigateTo(opciones.inicial ? vistaInicialAnonima() : 'view-login');
     return;
   }
   await cargarPerfil();
@@ -846,18 +867,46 @@ async function aplicarSesion(session) {
   renderInicio();
   for (const f of App.hooksLogin) { try { await f(); } catch (e) { console.error(e); } }
   const destino = location.hash.slice(1);
-  navigateTo(destino && document.getElementById(destino) ? destino : 'view-inicio');
+  navigateTo(destino && document.getElementById(destino) ? destino : VISTA_INICIAL.sesion);
+}
+
+/** Vista de arranque configurable: 'view-catalogo' (por defecto) o 'view-inicio' (bienvenida con accesos). */
+const VISTA_INICIAL = { anonimo: 'view-catalogo', sesion: 'view-inicio' };
+
+function vistaInicialAnonima() {
+  const destino = location.hash.slice(1);
+  if (destino && document.getElementById(destino) && puedeAcceder(destino)) return destino;
+  return App.vistas[VISTA_INICIAL.anonimo]?.publica ? VISTA_INICIAL.anonimo : 'view-login';
+}
+
+const ACCESOS_INICIO = [
+  { vista: 'view-catalogo',      titulo: 'Catálogo de equipos', txt: 'Consulta equipos, filtros y disponibilidad.' },
+  { vista: 'view-reservas',      titulo: 'Mis reservas',        txt: 'Reserva un equipo o gestiona tus reservas.' },
+  { vista: 'view-incidencias',   titulo: 'Incidencias',         txt: 'Notifica o gestiona averías y problemas.' },
+  { vista: 'view-notificaciones',titulo: 'Avisos',              txt: 'Revisa tus notificaciones.' },
+  { vista: 'view-usuarios',      titulo: 'Usuarios',            txt: 'Aprueba cuentas y asigna roles.' },
+  { vista: 'view-economia',      titulo: 'Economía',            txt: 'Seguimiento económico del uso de equipos.' },
+  { vista: 'view-perfil',        titulo: 'Mi perfil',           txt: 'Consulta los datos de tu cuenta.' }
+];
+
+function renderAccesosInicio() {
+  const cont = $('#inicio-accesos'), panel = $('#inicio-accesos-panel');
+  if (!cont || !panel) return;
+  const items = App.user ? ACCESOS_INICIO.filter(a => puedeAcceder(a.vista) && App.vistas[a.vista]) : [];
+  cont.innerHTML = items.map(a => `<div class="card"><h3>${esc(a.titulo)}</h3><p class="muted">${esc(a.txt)}</p><button type="button" class="btn mini" data-nav="${esc(a.vista)}">Ir a ${esc(a.titulo)}</button></div>`).join('');
+  panel.hidden = items.length === 0;
 }
 
 function renderInicio() {
   const p = App.perfil;
-  if (!p) return;
+  if (!p) { $('#inicio-saludo').textContent = 'Bienvenido al CICT'; $('#inicio-detalle').textContent = ''; $('#inicio-aviso').textContent = ''; renderAccesosInicio(); return; }
   $('#inicio-saludo').textContent = `Hola, ${p.nombre}`;
   $('#inicio-detalle').textContent = `${ETIQUETA_ROL[p.rol] || p.rol} · ${p.organizacion} (${p.vinculacion})`;
   const av = $('#inicio-aviso');
   if (p.estado_cuenta === 'pendiente') av.textContent = 'Tu cuenta está pendiente de aprobación. Podrás reservar equipos cuando un administrador la apruebe.';
   else if (p.estado_cuenta === 'rechazada') av.textContent = 'Tu solicitud de cuenta fue rechazada. Contacta con el CICT.';
   else av.textContent = 'Cuenta aprobada. Ya puedes consultar el catálogo y reservar equipos.';
+  renderAccesosInicio();
 }
 
 registrarVista('view-inicio', { onEnter: renderInicio });
@@ -871,7 +920,7 @@ document.addEventListener('click', e => {
 async function iniciarApp() {
   if (!CONFIGURADO) $('#banner-config').hidden = false;
   const { data } = await db.auth.getSession();
-  await aplicarSesion(data.session);
+  await aplicarSesion(data.session, { inicial: true });
   db.auth.onAuthStateChange((evento, session) => {
     if (evento === 'INITIAL_SESSION') return;
     setTimeout(() => aplicarSesion(session), 0); // evita bloqueos al llamar a Supabase dentro del callback
