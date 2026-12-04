@@ -333,6 +333,26 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 /* === CSS MODULO ISMAEL === */
 .notif-item.noleida .titulo{font-weight:600}
 .notif-item.noleida{background:rgba(217,154,30,.08)}
+
+/* HU-11 · Parte de incidencia y bloqueo de equipos */
+.req{color:var(--danger);font-weight:600}
+.inc-gravedad{border:0;padding:0;margin:0;min-width:0}
+.inc-gravedad legend{padding:0;margin-bottom:.35rem;font-size:.9rem;font-weight:500}
+.inc-opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.75rem}
+.inc-opcion{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem .9rem;border:1px solid #94A3B8;border-radius:var(--r);background:var(--surface);cursor:pointer;transition:border-color .15s,background-color .15s}
+.inc-opcion:hover{border-color:var(--accent)}
+.inc-opcion input{margin-top:.2rem;flex:none}
+.inc-opcion strong{display:block;font-size:.93rem}
+.inc-opcion small{display:block;margin-top:.15rem;font-size:.82rem;font-weight:400;color:var(--text-soft)}
+.inc-opcion.leve:has(input:checked){border-color:var(--ok);background:var(--ok-bg)}
+.inc-opcion.grave:has(input:checked){border-color:var(--danger);background:var(--danger-bg)}
+.inc-opcion:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.inc-aviso{padding:.7rem .9rem;border:1px solid #FCD34D;border-left:4px solid var(--warn);border-radius:var(--r);background:var(--warn-bg);color:var(--warn-ink);font-size:.9rem}
+.inc-aviso.err{border-color:#FCA5A5;border-left-color:var(--danger);background:var(--danger-bg);color:var(--danger-ink)}
+.inc-aviso p{margin:0 0 .2rem}
+.inc-aviso ul{margin:.25rem 0 0;padding-left:1.1rem}
+.inc-item-acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
+.inc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.15rem}
 </style>
 </head>
 <body>
@@ -356,7 +376,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-inicio" data-sesion>Inicio</button>
     <button data-nav="view-catalogo">Catálogo de Equipos</button>
     <button data-nav="view-reservas" data-sesion>Reservas</button>
-    <button data-nav="view-incidencias" data-sesion>Incidencias</button>
+    <button data-nav="view-reportar-incidencia" data-sesion>Reportar Incidencia</button>
     <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
     <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
@@ -700,20 +720,42 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
   </section>
 
 <!-- === HTML MODULO ISMAEL: INCIDENCIAS Y NOTIFICACIONES === -->
-  <section class="view" id="view-incidencias">
+  <section class="view" id="view-reportar-incidencia">
     <div class="panel">
       <h1>Reportar incidencia</h1>
+      <p class="muted">Registra un parte de avería o fallo de un equipo. Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
       <form id="form-incidencia">
         <div class="form-grid">
-          <div class="campo ancho"><label for="inc-equipo">Equipo</label><select id="inc-equipo" required></select></div>
-          <div class="campo ancho"><label for="inc-desc">Descripción</label><textarea id="inc-desc" required></textarea></div>
-          <div class="campo ancho check"><input id="inc-grave" type="checkbox"><label for="inc-grave">Es grave (el equipo no se puede usar)</label></div>
+          <div class="campo ancho">
+            <label for="inc-equipo">Equipo afectado <span class="req" aria-hidden="true">*</span></label>
+            <select id="inc-equipo" required></select>
+          </div>
+          <div class="campo ancho" id="inc-info-equipo" aria-live="polite" hidden></div>
+          <div class="campo ancho">
+            <label for="inc-desc">Descripción detallada del fallo o avería <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="inc-desc" required minlength="10" maxlength="2000" placeholder="¿Qué ocurre? ¿Cuándo empezó? ¿Aparece algún mensaje de error o ruido anómalo?"></textarea>
+            <p class="form-help">Mínimo 10 caracteres.</p>
+          </div>
+          <fieldset class="campo ancho inc-gravedad">
+            <legend>Gravedad <span class="req" aria-hidden="true">*</span></legend>
+            <div class="inc-opciones">
+              <label class="inc-opcion leve" for="inc-gravedad-leve">
+                <input type="radio" name="inc-gravedad" id="inc-gravedad-leve" value="leve" required>
+                <span><strong>Incidencia leve - equipo operativo</strong><small>El equipo sigue disponible para reservas mientras se revisa.</small></span>
+              </label>
+              <label class="inc-opcion grave" for="inc-gravedad-grave">
+                <input type="radio" name="inc-gravedad" id="inc-gravedad-grave" value="grave" required>
+                <span><strong>Incidencia grave - requiere bloqueo inmediato del equipo</strong><small>El equipo pasará a «Bloqueado/En Mantenimiento» y no admitirá nuevas reservas.</small></span>
+              </label>
+            </div>
+          </fieldset>
         </div>
-        <div class="acciones"><button class="btn" type="submit">Enviar incidencia</button></div>
+        <div class="acciones"><button class="btn" type="submit">Registrar parte de incidencia</button></div>
       </form>
     </div>
     <div class="panel">
-      <h2>Incidencias</h2>
+      <div class="cabecera"><h2>Incidencias activas <span class="muted" id="inc-total"></span></h2></div>
+      <p class="muted">Abiertas o en proceso. Revísalas antes de enviar un parte nuevo para evitar duplicados.</p>
       <ul class="registro" id="lista-incidencias"></ul>
     </div>
   </section>
@@ -2098,73 +2140,242 @@ const Adri = {
 })();
 
 // === JS MODULO ISMAEL ===
-// Incidencias y notificaciones. Dueño: Ismael.
-const Ismael = { rellenarEquipos: () => {} };
+// Incidencias, bloqueo de equipos y notificaciones. Dueño: Ismael.
+// HU-11 · RF-22, RF-24, RF-25 · RNF-05, RNF-14 · CU-09, CU-10
+const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPreseleccionado: null };
 (function moduloIsmael() {
-  registrarVista('view-incidencias', { requiereAprobada: true, onEnter: () => { Ismael.rellenarEquipos(); cargarIncidencias(); } });
+  const VISTA = 'view-reportar-incidencia';
+  const ESTADO_BLOQUEADO = 'bloqueado_mantenimiento';
+  const ESTADOS_ACTIVOS = ['abierta', 'en_proceso'];
+
+  // El acceso de la pantalla de inicio apuntaba a la antigua 'view-incidencias': se redirige sin tocar el código core.
+  ACCESOS_INICIO.forEach(a => {
+    if (a.vista === 'view-incidencias') Object.assign(a, { vista: VISTA, titulo: 'Reportar incidencia', txt: 'Notifica una avería y consulta las incidencias activas.' });
+  });
+
+  registrarVista(VISTA, { requiereAprobada: true, onEnter: entrar });
   registrarVista('view-notificaciones', { onEnter: cargarNotificaciones });
 
-  const esStaff = () => ['tecnico', 'administrador'].includes(App.perfil?.rol);
+  /** CU-10: el personal técnico (y administración) puede bloquear equipos desde el listado. */
+  const puedeBloquear = () => ['tecnico', 'administrador'].includes(App.perfil?.rol);
+
+  /* ----- Auditoría (RNF-14) ----- */
+  // ⚠ Ajusta los nombres de columna aquí si tu tabla `auditoria` es distinta.
+  const filaAuditoria = (accion, tabla, registroId, detalle) => ({
+    usuario_id: App.user.id, accion, tabla_afectada: tabla, registro_id: registroId, detalles: detalle
+  });
+  async function registrarAuditoria(accion, tabla, registroId, detalle) {
+    try {
+      const { error } = await db.from('auditoria').insert(filaAuditoria(accion, tabla, registroId, detalle));
+      if (error) throw error;
+      return true;
+    } catch (err) {
+      console.error('No se pudo registrar la auditoría (RNF-14)', err);
+      mostrarAlerta('La acción se realizó, pero no se pudo registrar en la auditoría.', 'aviso');
+      return false;
+    }
+  }
 
   App.hooksLogin.push(async () => {
     await cargarNotificaciones();
-    suscribirTabla('incidencias', 'incidencias', () => cargarIncidencias());
+    suscribirTabla('incidencias', 'incidencias', () => { if (App.vistaActual === VISTA) cargarIncidencias(); });
+    // RNF-05: el estado del equipo se refleja en esta vista en cuanto Realtime lo notifica.
+    suscribirTabla('equipos_incidencias', 'equipos', async () => {
+      if (App.vistaActual !== VISTA) return;
+      await cargarEquipos(); Ismael.rellenarEquipos(); renderActivas();
+    });
     suscribirTabla('notificaciones', 'notificaciones', payload => {
       if (payload.eventType === 'INSERT') mostrarAlerta(payload.new.titulo || 'Nueva notificación', 'aviso');
       cargarNotificaciones();
     }, `usuario_id=eq.${App.user.id}`);
+    inyectarBotonFicha();
   });
-  App.hooksLogout.push(() => { $('#badge-notif').hidden = true; });
+  App.hooksLogout.push(() => {
+    $('#badge-notif').hidden = true;
+    Ismael.equipos = []; Ismael.activas = []; Ismael.equipoPreseleccionado = null;
+    const b = $('#btn-ficha-reportar'); if (b) b.remove();
+  });
+
+  /* ----- Equipos (selector) ----- */
+  async function cargarEquipos() {
+    if (!App.user) return;
+    const { data, error } = await db.from('equipos').select('id,codigo,nombre,estado').order('codigo');
+    if (error) return manejarError(error, 'No se pudieron cargar los equipos');
+    Ismael.equipos = data;
+  }
 
   Ismael.rellenarEquipos = function () {
-    $('#inc-equipo').innerHTML = (Adri.equipos || []).map(e => `<option value="${esc(e.id)}">${esc(e.codigo)} · ${esc(e.nombre)}</option>`).join('');
+    const sel = $('#inc-equipo');
+    const previo = Ismael.equipoPreseleccionado || sel.value;
+    sel.innerHTML = '<option value="">Selecciona un equipo…</option>' + Ismael.equipos.map(e =>
+      `<option value="${esc(e.id)}">${esc(e.codigo)} · ${esc(e.nombre)}${e.estado === ESTADO_BLOQUEADO ? ' (bloqueado)' : ''}</option>`).join('');
+    if (previo && Ismael.equipos.some(e => e.id === previo)) sel.value = previo;
+    Ismael.equipoPreseleccionado = null;
+    actualizarInfoEquipo();
   };
 
-  /* ----- Incidencias ----- */
+  /** Avisa si el equipo ya está bloqueado o si ya tiene partes activos (evita duplicados). */
+  function actualizarInfoEquipo() {
+    const caja = $('#inc-info-equipo');
+    const id = $('#inc-equipo').value;
+    const eq = Ismael.equipos.find(e => e.id === id);
+    if (!eq) { caja.hidden = true; caja.innerHTML = ''; return; }
+    const previas = Ismael.activas.filter(i => i.equipo_id === id);
+    let html = '';
+    if (eq.estado === ESTADO_BLOQUEADO) {
+      html += '<div class="inc-aviso err" role="status"><p><strong>Este equipo ya está bloqueado por mantenimiento</strong> y no admite reservas.</p></div>';
+    }
+    if (previas.length) {
+      html += `<div class="inc-aviso" role="status"><p><strong>Ya hay ${previas.length} incidencia${previas.length > 1 ? 's' : ''} activa${previas.length > 1 ? 's' : ''} para este equipo.</strong> Comprueba que no se trate de la misma avería:</p><ul>${
+        previas.map(i => `<li>${esc(i.descripcion.length > 110 ? i.descripcion.slice(0, 110) + '…' : i.descripcion)} <span class="muted">(${esc(i.estado.replace('_', ' '))}, ${esc(formatearFecha(i.created_at))})</span></li>`).join('')}</ul></div>`;
+    }
+    caja.innerHTML = html; caja.hidden = !html;
+  }
+  $('#inc-equipo').addEventListener('change', actualizarInfoEquipo);
+
+  async function entrar() {
+    await Promise.all([cargarEquipos(), cargarIncidencias()]);
+    Ismael.rellenarEquipos();
+  }
+
+  /* ----- Listado de incidencias activas ----- */
   async function cargarIncidencias() {
     if (!App.user) return;
-    const { data, error } = await db.from('incidencias').select('*, equipos(codigo,nombre)').order('created_at', { ascending: false });
+    const { data, error } = await db.from('incidencias').select('*, equipos(codigo,nombre,estado)')
+      .in('estado', ESTADOS_ACTIVOS).order('created_at', { ascending: false });
     if (error) return manejarError(error, 'No se pudieron cargar las incidencias');
+    Ismael.activas = data;
+    renderActivas();
+    actualizarInfoEquipo();
+  }
+
+  function renderActivas() {
     const ul = $('#lista-incidencias');
-    if (!data.length) { ul.innerHTML = '<li class="vacio">No hay incidencias.</li>'; return; }
-    ul.innerHTML = data.map(i => {
-      const clase = i.estado === 'cerrada' ? 'ok' : i.es_grave ? 'err' : 'warn';
+    $('#inc-total').textContent = Ismael.activas.length ? `(${Ismael.activas.length})` : '';
+    if (!Ismael.activas.length) { ul.innerHTML = '<li class="vacio">No hay incidencias activas.</li>'; return; }
+    ul.innerHTML = Ismael.activas.map(i => {
+      // El estado del equipo se toma de la caché de equipos (actualizada por Realtime) con respaldo en el join.
+      const estadoEq = Ismael.equipos.find(e => e.id === i.equipo_id)?.estado || i.equipos?.estado;
+      const bloqueado = estadoEq === ESTADO_BLOQUEADO;
       let acciones = '';
-      if (esStaff() && i.estado === 'abierta') acciones = `<button class="btn mini" data-inc="tomar" data-id="${esc(i.id)}">Tomar</button>`;
-      if (esStaff() && i.estado === 'en_proceso') acciones = `<button class="btn mini" data-inc="cerrar" data-id="${esc(i.id)}">Cerrar</button>`;
-      return `<li><span class="piloto ${clase}">${esc(i.estado.replace('_', ' '))}</span>
-        <div><strong>${esc(i.equipos?.codigo)} · ${esc(i.equipos?.nombre)}</strong>${i.es_grave ? ' <span class="sub">(grave)</span>' : ''}
+      if (puedeBloquear()) {
+        if (!bloqueado) acciones += `<button type="button" class="btn mini peligro" data-inc="bloquear" data-id="${esc(i.id)}" data-equipo="${esc(i.equipo_id)}">Bloquear Equipo</button>`;
+        if (i.estado === 'abierta') acciones += `<button type="button" class="btn mini" data-inc="tomar" data-id="${esc(i.id)}">Tomar</button>`;
+        if (i.estado === 'en_proceso') acciones += `<button type="button" class="btn mini" data-inc="cerrar" data-id="${esc(i.id)}">Cerrar</button>`;
+      }
+      return `<li><span class="piloto ${i.es_grave ? 'err' : 'warn'}">${esc(i.estado.replace('_', ' '))}</span>
+        <div><strong>${esc(i.equipos?.codigo)} · ${esc(i.equipos?.nombre)}</strong>
+          <div class="inc-meta">
+            <span class="${i.es_grave ? 'badge-bloqueado' : 'badge-ocupado'}">${i.es_grave ? 'Grave' : 'Leve'}</span>
+            ${bloqueado ? '<span class="badge-bloqueado">Equipo bloqueado</span>' : ''}
+          </div>
           <div class="sub">${esc(i.descripcion)}</div>
-          ${i.solucion_aplicada ? `<div class="sub">Solución: ${esc(i.solucion_aplicada)}</div>` : ''}
           <div class="sub">${esc(formatearFecha(i.created_at))}</div></div>
-        <div>${acciones}</div></li>`;
+        <div class="inc-item-acciones">${acciones}</div></li>`;
     }).join('');
   }
 
+  /* ----- Bloqueo de equipo (RF-24 / RF-25) ----- */
+  /** Devuelve 'bloqueado' | 'ya_bloqueado' | 'denegado' | 'error'. */
+  async function bloquearEquipo(equipoId, incidenciaId, origen) {
+    const previo = Ismael.equipos.find(e => e.id === equipoId)?.estado || null;
+    const { data, error } = await db.from('equipos').update({ estado: ESTADO_BLOQUEADO })
+      .eq('id', equipoId).neq('estado', ESTADO_BLOQUEADO).select('id');
+    if (error) { manejarError(error, 'No se pudo bloquear el equipo'); return 'error'; }
+    if (!data.length) {
+      const { data: eq } = await db.from('equipos').select('estado').eq('id', equipoId).maybeSingle();
+      return eq?.estado === ESTADO_BLOQUEADO ? 'ya_bloqueado' : 'denegado';
+    }
+    const local = Ismael.equipos.find(e => e.id === equipoId);
+    if (local) local.estado = ESTADO_BLOQUEADO; // feedback inmediato; Realtime lo confirma en catálogo y calendario
+    await registrarAuditoria('bloquear_equipo', 'equipos', equipoId,
+      { incidencia_id: incidenciaId, origen, estado_anterior: previo, estado_nuevo: ESTADO_BLOQUEADO });
+    return 'bloqueado';
+  }
+
+  /* ----- CU-09: registro del parte ----- */
   $('#form-incidencia').addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = e.submitter; btn.disabled = true;
-    const { error } = await db.from('incidencias').insert({
-      equipo_id: $('#inc-equipo').value, reportador_id: App.user.id,
-      descripcion: $('#inc-desc').value.trim(), es_grave: $('#inc-grave').checked
-    });
-    btn.disabled = false;
-    if (error) return manejarError(error, 'No se pudo enviar la incidencia');
-    mostrarAlerta('Incidencia enviada.', 'exito'); e.target.reset(); cargarIncidencias();
+    const equipoId = $('#inc-equipo').value;
+    const descripcion = $('#inc-desc').value.trim();
+    const gravedad = $('input[name="inc-gravedad"]:checked')?.value;
+    if (!equipoId) return mostrarAlerta('Selecciona el equipo afectado.', 'aviso');
+    if (descripcion.length < 10) return mostrarAlerta('Describe el fallo con más detalle (mínimo 10 caracteres).', 'aviso');
+    if (!gravedad) return mostrarAlerta('Indica la gravedad de la incidencia.', 'aviso');
+    const esGrave = gravedad === 'grave';
+
+    const btn = $('#form-incidencia button[type="submit"]'); btn.disabled = true;
+    try {
+      const { data: parte, error } = await db.from('incidencias').insert({
+        equipo_id: equipoId, reportador_id: App.user.id, descripcion, es_grave: esGrave, estado: 'abierta'
+      }).select('id').single(); // la fecha/hora la fija el servidor (created_at)
+      if (error) return manejarError(error, 'No se pudo registrar la incidencia');
+      await registrarAuditoria('crear_incidencia', 'incidencias', parte.id, { equipo_id: equipoId, es_grave: esGrave });
+
+      if (!esGrave) {
+        mostrarAlerta('Parte de incidencia registrado.', 'exito');
+      } else {
+        const r = await bloquearEquipo(equipoId, parte.id, 'parte_grave');
+        if (r === 'bloqueado') mostrarAlerta('Parte registrado y equipo bloqueado: ya no admite nuevas reservas.', 'exito');
+        else if (r === 'ya_bloqueado') mostrarAlerta('Parte registrado. El equipo ya estaba bloqueado.', 'exito');
+        else mostrarAlerta('Parte registrado, pero el equipo no se ha podido bloquear. Avisa a un técnico para que lo bloquee.', 'aviso', 8000);
+      }
+      e.target.reset();
+      await cargarIncidencias(); Ismael.rellenarEquipos();
+    } finally {
+      btn.disabled = false;
+    }
   });
 
+  /* ----- Acciones del personal técnico sobre el listado (CU-10) ----- */
   $('#lista-incidencias').addEventListener('click', async e => {
-    const b = e.target.closest('[data-inc]'); if (!b) return;
+    const b = e.target.closest('[data-inc]'); if (!b || !puedeBloquear()) return;
+    const accion = b.dataset.inc, id = b.dataset.id;
+
+    if (accion === 'bloquear') {
+      if (!confirm('¿Bloquear este equipo? No admitirá nuevas reservas hasta su rehabilitación técnica.')) return;
+      b.disabled = true;
+      const r = await bloquearEquipo(b.dataset.equipo, id, 'tecnico_listado');
+      if (r === 'bloqueado') mostrarAlerta('Equipo bloqueado: ya no admite nuevas reservas.', 'exito');
+      else if (r === 'ya_bloqueado') mostrarAlerta('El equipo ya estaba bloqueado.', 'aviso');
+      else if (r === 'denegado') mostrarAlerta('No tienes permisos para bloquear este equipo.', 'error');
+      renderActivas();
+      return;
+    }
+
     let cambios;
-    if (b.dataset.inc === 'tomar') cambios = { estado: 'en_proceso', tecnico_id: App.user.id };
+    if (accion === 'tomar') cambios = { estado: 'en_proceso', tecnico_id: App.user.id };
     else {
       const solucion = prompt('Describe la solución aplicada:');
       if (!solucion) return;
       cambios = { estado: 'cerrada', solucion_aplicada: solucion.trim(), closed_at: new Date().toISOString() };
     }
-    const { error } = await db.from('incidencias').update(cambios).eq('id', b.dataset.id);
+    const { error } = await db.from('incidencias').update(cambios).eq('id', id);
     if (error) return manejarError(error, 'No se pudo actualizar la incidencia');
+    await registrarAuditoria(accion === 'tomar' ? 'tomar_incidencia' : 'cerrar_incidencia', 'incidencias', id, cambios);
     mostrarAlerta('Incidencia actualizada.', 'exito'); cargarIncidencias();
+  });
+
+  /* ----- Botón rápido «Reportar Avería» en la ficha de equipo -----
+     Se inyecta desde este módulo (observando el contenedor de la ficha) para no modificar el render de Adri. */
+  function inyectarBotonFicha() {
+    const cont = $('#ficha-equipo-contenido'); if (!cont) return;
+    const actual = $('#btn-ficha-reportar', cont);
+    const acciones = $('.acciones', cont);
+    if (!App.user || !acciones || !$('#btn-ficha-disponibilidad', cont)) { if (actual) actual.remove(); return; }
+    if (actual) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn sec'; btn.id = 'btn-ficha-reportar';
+    btn.dataset.reportarAveria = Adri.equipoSeleccionadoId || $('#btn-ficha-disponibilidad', cont).dataset.verDisponibilidad;
+    btn.textContent = '⚠ Reportar Avería';
+    acciones.appendChild(btn);
+  }
+  new MutationObserver(inyectarBotonFicha).observe($('#ficha-equipo-contenido'), { childList: true, subtree: true });
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-reportar-averia]'); if (!b) return;
+    Ismael.equipoPreseleccionado = b.dataset.reportarAveria;
+    navigateTo(VISTA);
   });
 
   /* ----- Notificaciones ----- */
