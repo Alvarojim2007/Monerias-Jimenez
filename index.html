@@ -260,6 +260,33 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 #modal-privacidad .modal-cuerpo ul{margin:.25rem 0 .75rem;padding-left:1.2rem}
 #modal-privacidad .modal-pie{display:flex;justify-content:flex-end;padding:.75rem 1.25rem;border-top:1px solid var(--rule)}
 
+#view-admin-solicitudes h1 .badge{margin-left:.5rem;font-size:.8rem;vertical-align:middle}
+#view-admin-solicitudes .table-cict th,#view-admin-solicitudes .table-cict td{padding:.6rem .65rem}
+#view-admin-solicitudes .table-cict thead th{white-space:normal;line-height:1.25}
+#view-admin-solicitudes .table-cict td{overflow-wrap:anywhere}
+#view-admin-solicitudes .table-cict td:nth-child(3){white-space:nowrap}
+/* Aceptar / Rechazar siempre visibles: la columna de acciones queda fija al borde derecho si la tabla se desplaza */
+#view-admin-solicitudes .table-cict .col-acciones{position:sticky;right:0;background:var(--surface);box-shadow:-8px 0 8px -6px rgba(15,23,42,.25)}
+#view-admin-solicitudes .table-cict tbody tr:nth-child(even) .col-acciones{background:var(--bg)}
+#view-admin-solicitudes .table-cict tbody tr:hover .col-acciones{background:var(--accent-soft)}
+#view-admin-solicitudes .table-cict thead .col-acciones{background:var(--uco-azul)}
+.rgpd-no{color:var(--danger-ink);font-weight:600}
+#modal-solicitud{width:calc(100% - 2rem);max-width:520px;max-height:none;padding:0;border:0;background:transparent;color:var(--text);overflow:visible}
+#modal-solicitud::backdrop{background:rgba(15,23,42,.6)}
+#modal-solicitud .modal-box{max-width:none}
+#modal-solicitud .modal-body > :first-child{margin-top:0}
+.sol-datos{display:grid;grid-template-columns:auto 1fr;gap:.25rem .9rem;margin:.75rem 0;font-size:.9rem}
+.sol-datos dt{color:var(--text-soft);font-weight:500}
+.sol-datos dd{margin:0;word-break:break-word}
+
+/* La barra del administrador lleva un botón más ("Solicitudes Pendientes"): menos relleno lateral y, si aun así no cabe, pasa a 2 filas
+   en lugar de cortar "Cerrar sesión". */
+@media (min-width:1024px){
+  #navbar .nav-menu{flex-wrap:wrap}
+  #navbar .nav-menu button{padding-inline:.7rem;font-size:.9rem}
+}
+#view-admin-solicitudes .table-cict td:nth-child(2){min-width:10.5rem}
+
 /* === CSS MODULO ADRI === */
 .filtros-panel{background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
 .filtros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.75rem;align-items:end}
@@ -379,6 +406,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-reportar-incidencia" data-sesion>Reportar Incidencia</button>
     <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
     <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
+    <button data-nav="view-admin-solicitudes" data-sesion data-roles="administrador">Solicitudes Pendientes<span class="badge" id="badge-solicitudes" hidden>0</span></button>
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
     <span class="espacio"></span>
     <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
@@ -566,6 +594,61 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
       <div class="cabecera"><h1>Usuarios</h1><button class="btn sec" id="btn-recargar-usuarios" type="button">Actualizar</button></div>
       <ul class="registro" id="lista-usuarios"></ul>
     </div>
+  </section>
+
+  <!-- HU-02 · Validación y autorización de solicitudes de registro (RF-02, RNF-14, RI-01, CU-02) -->
+  <section class="view" id="view-admin-solicitudes">
+    <div class="panel">
+      <div class="cabecera">
+        <h1 id="solicitudes-titulo" tabindex="-1">Solicitudes pendientes<span class="badge" id="badge-solicitudes-titulo" hidden>0</span></h1>
+        <button class="btn-secondary" id="btn-recargar-solicitudes" type="button">Actualizar</button>
+      </div>
+      <p class="muted">Revisa los datos de cada solicitante y decide si se le concede acceso a la plataforma. Cada decisión queda registrada en la auditoría.</p>
+      <div id="solicitudes-mensaje" class="mensaje-form error" role="alert" hidden></div>
+      <p id="solicitudes-resumen" class="muted" aria-live="polite"></p>
+      <div id="solicitudes-cargando" class="vacio" hidden>Cargando solicitudes…</div>
+      <div id="solicitudes-vacio" class="vacio" hidden>No quedan solicitudes por revisar.</div>
+      <div class="table-responsive" id="solicitudes-tabla-wrap" hidden>
+        <table class="table-cict">
+          <caption class="sr-only">Solicitudes de registro pendientes de validación, de la más antigua a la más reciente</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">NIF / ID</th><th scope="col">Vinculación</th>
+              <th scope="col">Organización</th><th scope="col">Consentimiento RGPD</th><th scope="col">Fecha de solicitud</th>
+              <th scope="col" class="col-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="solicitudes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <dialog id="modal-solicitud" aria-labelledby="modal-sol-titulo">
+      <div class="modal-box">
+        <div class="modal-header"><h2 id="modal-sol-titulo">Solicitud de registro</h2></div>
+        <div class="modal-body">
+          <p id="modal-sol-pregunta"></p>
+          <dl class="sol-datos">
+            <dt>Correo</dt><dd id="msd-email"></dd>
+            <dt>NIF / ID</dt><dd id="msd-nif"></dd>
+            <dt>Vinculación</dt><dd id="msd-vinc"></dd>
+            <dt>Organización</dt><dd id="msd-org"></dd>
+          </dl>
+          <p id="modal-sol-efecto" class="muted"></p>
+          <div id="modal-sol-rgpd" class="mensaje-form aviso" hidden>Esta persona no consta con el consentimiento RGPD marcado en su solicitud.</div>
+          <div class="campo" id="modal-sol-motivo-campo" hidden>
+            <label for="modal-sol-motivo">Motivo del rechazo (opcional)</label>
+            <textarea id="modal-sol-motivo" rows="3" maxlength="300"></textarea>
+            <small class="campo-ayuda">Se guardará en el registro de auditoría.</small>
+          </div>
+          <div id="modal-sol-error" class="mensaje-form error" role="alert" hidden></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="btn-modal-sol-cancelar">Cancelar</button>
+          <button type="button" class="btn-success" id="btn-modal-sol-confirmar">Confirmar</button>
+        </div>
+      </div>
+    </dialog>
   </section>
 
   <section class="view" id="view-economia">
@@ -974,6 +1057,7 @@ async function iniciarApp() {
 (function moduloAlvaro() {
   registrarVista('view-perfil', { onEnter: renderPerfil });
   registrarVista('view-usuarios', { roles: ['administrador'], onEnter: cargarUsuarios });
+  registrarVista('view-admin-solicitudes', { roles: ['administrador'], requiereAprobada: true, onEnter: cargarSolicitudes });
   registrarVista('view-economia', { roles: ['administrador', 'responsable_economico'], requiereAprobada: true });
   registrarVista('view-registro', { publica: true, onEnter: entrarRegistro });
 
@@ -1343,13 +1427,17 @@ async function iniciarApp() {
     ul.innerHTML = data.map(u => {
       const clase = u.estado_cuenta === 'aprobada' ? 'ok' : u.estado_cuenta === 'pendiente' ? 'warn' : 'err';
       const roles = Object.keys(ETIQUETA_ROL).map(r => `<option value="${r}" ${r === u.rol ? 'selected' : ''}>${ETIQUETA_ROL[r]}</option>`).join('');
+      // HU-02: una solicitud pendiente se valida en "Solicitudes Pendientes" (queda auditada como APROBAR/RECHAZAR_REGISTRO).
+      const botonesEstado = u.estado_cuenta === 'pendiente'
+        ? `<button class="btn mini" type="button" data-nav="view-admin-solicitudes">Revisar solicitud</button>`
+        : `<button class="btn mini" data-accion="aprobada">Aprobar</button>
+          <button class="btn mini peligro" data-accion="rechazada">Rechazar</button>`;
       return `<li data-id="${esc(u.id)}">
         <span class="piloto ${clase}">${esc(u.estado_cuenta)}</span>
         <div><strong>${esc(u.nombre)}</strong> <span class="sub">${esc(u.email)} · ${esc(u.vinculacion)} · ${esc(u.organizacion)}</span></div>
         <div class="acciones" style="margin:0">
           <select data-accion="rol" aria-label="Rol de ${esc(u.nombre)}">${roles}</select>
-          <button class="btn mini" data-accion="aprobada">Aprobar</button>
-          <button class="btn mini peligro" data-accion="rechazada">Rechazar</button>
+          ${botonesEstado}
         </div></li>`;
     }).join('');
   }
@@ -1369,6 +1457,206 @@ async function iniciarApp() {
     if (error) { manejarError(error, 'No se pudo cambiar el rol'); return cargarUsuarios(); }
     mostrarAlerta('Rol actualizado.', 'exito');
   });
+
+  /* ===================== HU-02 · Validación y autorización de solicitudes (CU-02) ===================== */
+
+  const dlgSol = $('#modal-solicitud');
+  const tbodySol = $('#solicitudes-tbody');
+  let solicitudes = [];          // solicitudes pendientes que se muestran, de la más antigua a la más reciente
+  let solicitudActiva = null;    // { s, decision } mientras el diálogo de confirmación está abierto
+  let botonOrigenSol = null;     // botón que abrió el diálogo (para devolverle el foco)
+  let procesandoSol = false;
+  let temporizadorSol = null;
+
+  const esAdmin = () => window.currentProfile?.rol === 'administrador';
+  const plural = (n, uno, varios) => n === 1 ? uno : varios;
+
+  /** Badge con el nº de solicitudes pendientes: en la barra y en el título de la vista. */
+  function pintarBadgesSolicitudes(n) {
+    ['#badge-solicitudes', '#badge-solicitudes-titulo'].forEach(sel => {
+      const b = $(sel);
+      b.textContent = n;
+      b.hidden = n === 0;
+      b.title = `${n} ${plural(n, 'solicitud pendiente', 'solicitudes pendientes')}`;
+    });
+  }
+
+  function mostrarMensajeSolicitudes(texto) { const m = $('#solicitudes-mensaje'); m.textContent = texto; m.hidden = false; }
+  const ocultarMensajeSolicitudes = () => { $('#solicitudes-mensaje').hidden = true; };
+
+  function renderSolicitudes() {
+    const n = solicitudes.length;
+    pintarBadgesSolicitudes(n);
+    ocultarMensajeSolicitudes();
+    $('#solicitudes-cargando').hidden = true;
+    $('#solicitudes-vacio').hidden = n > 0;           // "No quedan solicitudes por revisar."
+    $('#solicitudes-tabla-wrap').hidden = n === 0;
+    $('#solicitudes-resumen').textContent = n
+      ? `${n} ${plural(n, 'solicitud pendiente', 'solicitudes pendientes')} de revisión, de la más antigua a la más reciente.`
+      : '';
+    tbodySol.innerHTML = solicitudes.map(s => `
+      <tr data-id="${esc(s.id)}">
+        <td><strong>${esc(s.nombre)}</strong></td>
+        <td>${esc(s.email)}</td>
+        <td>${esc(s.nif)}</td>
+        <td>${s.vinculacion ? `<span class="${s.vinculacion === 'UCO' ? 'badge-uco' : 'badge-externo'}">${esc(s.vinculacion)}</span>` : '—'}</td>
+        <td>${esc(s.organizacion)}</td>
+        <td>${s.consentimiento_rgpd ? 'Sí' : '<span class="rgpd-no">No</span>'}</td>
+        <td>${esc(formatearFecha(s.created_at))}</td>
+        <td class="col-acciones">
+          <button type="button" class="btn-success btn-sm" data-accion="aprobar" aria-label="Aceptar la solicitud de ${esc(s.nombre)}">Aceptar</button>
+          <button type="button" class="btn-danger btn-sm" data-accion="rechazar" aria-label="Rechazar la solicitud de ${esc(s.nombre)}">Rechazar</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  /** Consulta las solicitudes pendientes (estado_cuenta = 'pendiente') ordenadas por fecha de creación ascendente. */
+  async function cargarSolicitudes({ silencioso = false } = {}) {
+    if (!esAdmin()) return;
+    if (!silencioso) {
+      ocultarMensajeSolicitudes();
+      $('#solicitudes-cargando').hidden = false;
+      $('#solicitudes-vacio').hidden = true;
+      $('#solicitudes-tabla-wrap').hidden = true;
+    }
+    const { data, error } = await db.from('perfiles')
+      .select('id, nombre, email, nif, vinculacion, organizacion, consentimiento_rgpd, created_at')
+      .eq('estado_cuenta', 'pendiente')
+      .order('created_at', { ascending: true });
+    if (error) {
+      console.error('Solicitudes pendientes:', error);
+      if (!silencioso) { $('#solicitudes-cargando').hidden = true; mostrarMensajeSolicitudes('No se pudieron cargar las solicitudes pendientes: ' + error.message); }
+      return;
+    }
+    // En refrescos silenciosos solo se repinta si algo ha cambiado (evita parpadeos).
+    if (silencioso && data.map(s => s.id).join() === solicitudes.map(s => s.id).join()) return;
+    solicitudes = data;
+    renderSolicitudes();
+  }
+
+  /** Solo el contador (para el badge de la barra cuando la vista no está abierta). */
+  async function refrescarContadorSolicitudes() {
+    if (!esAdmin()) return;
+    const { count, error } = await db.from('perfiles').select('id', { count: 'exact', head: true }).eq('estado_cuenta', 'pendiente');
+    if (error) return console.warn('Contador de solicitudes:', error);
+    pintarBadgesSolicitudes(count ?? 0);
+  }
+
+  const refrescarSolicitudes = () => (App.vistaActual === 'view-admin-solicitudes' && !dlgSol.open)
+    ? cargarSolicitudes({ silencioso: true })
+    : refrescarContadorSolicitudes();
+
+  $('#btn-recargar-solicitudes').addEventListener('click', () => cargarSolicitudes());
+
+  /* ---- Diálogo de confirmación ---- */
+  const mostrarErrorDialogo = texto => { const e = $('#modal-sol-error'); e.textContent = texto; e.hidden = false; };
+
+  function abrirDialogoSolicitud(id, decision, boton) {
+    const s = solicitudes.find(x => x.id === id);
+    if (!s) return;
+    const aprobar = decision === 'aprobar';
+    solicitudActiva = { s, decision };
+    botonOrigenSol = boton;
+    $('#modal-sol-titulo').textContent = aprobar ? 'Aceptar solicitud de registro' : 'Rechazar solicitud de registro';
+    $('#modal-sol-pregunta').textContent = aprobar ? `¿Aceptar la solicitud de ${s.nombre}?` : `¿Rechazar la solicitud de ${s.nombre}?`;
+    $('#msd-email').textContent = s.email;
+    $('#msd-nif').textContent = s.nif;
+    $('#msd-vinc').textContent = s.vinculacion || '—';
+    $('#msd-org').textContent = s.organizacion;
+    $('#modal-sol-efecto').textContent = aprobar
+      ? 'Podrá iniciar sesión y reservar equipos. La decisión quedará registrada en la auditoría.'
+      : 'No podrá acceder a la plataforma. La decisión quedará registrada en la auditoría.';
+    $('#modal-sol-rgpd').hidden = !!s.consentimiento_rgpd;
+    $('#modal-sol-motivo-campo').hidden = aprobar;
+    $('#modal-sol-motivo').value = '';
+    $('#modal-sol-error').hidden = true;
+    const ok = $('#btn-modal-sol-confirmar');
+    ok.className = aprobar ? 'btn-success' : 'btn-danger';
+    ok.textContent = aprobar ? 'Aceptar solicitud' : 'Rechazar solicitud';
+    ok.disabled = false; $('#btn-modal-sol-cancelar').disabled = false;
+    if (typeof dlgSol.showModal === 'function') dlgSol.showModal(); else dlgSol.setAttribute('open', '');
+  }
+
+  function cerrarDialogoSolicitud() { if (typeof dlgSol.close === 'function') dlgSol.close(); else dlgSol.removeAttribute('open'); }
+
+  tbodySol.addEventListener('click', e => {
+    const b = e.target.closest('button[data-accion]');
+    if (b) abrirDialogoSolicitud(b.closest('tr').dataset.id, b.dataset.accion, b);
+  });
+  $('#btn-modal-sol-cancelar').addEventListener('click', cerrarDialogoSolicitud);
+  dlgSol.addEventListener('click', e => { if (e.target === dlgSol && !procesandoSol) cerrarDialogoSolicitud(); }); // clic en el fondo
+  dlgSol.addEventListener('cancel', e => { if (procesandoSol) e.preventDefault(); });                              // Esc mientras se guarda
+  dlgSol.addEventListener('close', () => {
+    solicitudActiva = null;
+    const destino = botonOrigenSol && document.contains(botonOrigenSol) ? botonOrigenSol : $('#solicitudes-titulo');
+    destino.focus();
+    botonOrigenSol = null;
+  });
+
+  function gestionarErrorResolucion(error, s) {
+    console.error('resolver_solicitud_registro:', error);
+    const m = String(error?.message || '');
+    const code = error?.code || '';
+    if (code === 'PGRST202' || code === '42883' || /could not find the function/i.test(m)) {
+      mostrarErrorDialogo('Falta instalar en Supabase la función resolver_solicitud_registro. Ejecuta el script hu02_resolver_solicitud.sql en el SQL Editor y vuelve a intentarlo.');
+    } else if (m.includes('SOLICITUD_NO_PENDIENTE') || m.includes('SOLICITUD_NO_ENCONTRADA')) {
+      cerrarDialogoSolicitud();
+      mostrarAlerta(`La solicitud de ${s.nombre} ya había sido resuelta por otro administrador.`, 'aviso');
+      cargarSolicitudes({ silencioso: true });
+    } else if (m.includes('NO_AUTORIZADO') || code === '42501') {
+      mostrarErrorDialogo('No tienes permisos de administrador para resolver solicitudes.');
+    } else if (error?.name === 'AuthRetryableFetchError' || /failed to fetch|network/i.test(m)) {
+      mostrarErrorDialogo('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo; la solicitud sigue pendiente.');
+    } else {
+      mostrarErrorDialogo('No se pudo guardar la decisión: ' + (m || 'error desconocido') + '. La solicitud sigue pendiente.');
+    }
+  }
+
+  /** Confirmación: cambia el estado en perfiles y registra APROBAR_REGISTRO / RECHAZAR_REGISTRO en auditoria,
+   *  todo en una única transacción del servidor (RPC resolver_solicitud_registro). */
+  $('#btn-modal-sol-confirmar').addEventListener('click', async () => {
+    if (!solicitudActiva || procesandoSol) return;
+    const { s, decision } = solicitudActiva;
+    const ok = $('#btn-modal-sol-confirmar'), cancelar = $('#btn-modal-sol-cancelar');
+    const etiqueta = ok.textContent;
+    procesandoSol = true; ok.disabled = true; cancelar.disabled = true; ok.textContent = 'Guardando…';
+    $('#modal-sol-error').hidden = true;
+    const t0 = performance.now();
+    try {
+      const motivo = decision === 'rechazar' ? $('#modal-sol-motivo').value.trim() : '';
+      const { error } = await db.rpc('resolver_solicitud_registro', { p_perfil_id: s.id, p_decision: decision, p_motivo: motivo || null });
+      if (error) return gestionarErrorResolucion(error, s);
+
+      // Éxito: la tabla y los badges se actualizan al instante, sin esperar a otra consulta.
+      solicitudes = solicitudes.filter(x => x.id !== s.id);
+      renderSolicitudes();
+      cerrarDialogoSolicitud();
+      mostrarAlerta(decision === 'aprobar' ? `Solicitud de ${s.nombre} aceptada.` : `Solicitud de ${s.nombre} rechazada.`, 'exito');
+      console.info(`[HU-02] Solicitud ${decision === 'aprobar' ? 'aceptada' : 'rechazada'} y tabla actualizada en ${Math.round(performance.now() - t0)} ms (objetivo < 2000 ms)`);
+      cargarSolicitudes({ silencioso: true });   // sincroniza con el servidor (p. ej. solicitudes nuevas)
+    } catch (err) {
+      gestionarErrorResolucion(err, s);
+    } finally {
+      procesandoSol = false; ok.disabled = false; cancelar.disabled = false; ok.textContent = etiqueta;
+    }
+  });
+
+  /* ---- Ciclo de vida: contador de la barra para administradores ---- */
+  App.hooksLogin.push(async () => {
+    if (!esAdmin()) return;
+    await refrescarContadorSolicitudes();
+    clearInterval(temporizadorSol);
+    // perfiles no está en Realtime: se refresca cada minuto y al volver a la pestaña.
+    temporizadorSol = setInterval(() => { if (!document.hidden) refrescarSolicitudes(); }, 60000);
+  });
+  App.hooksLogout.push(() => {
+    clearInterval(temporizadorSol); temporizadorSol = null;
+    solicitudes = [];
+    tbodySol.innerHTML = '';
+    pintarBadgesSolicitudes(0);
+    if (dlgSol.open) cerrarDialogoSolicitud();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && esAdmin()) refrescarSolicitudes(); });
 })();
 
 // === JS MODULO ADRI ===
