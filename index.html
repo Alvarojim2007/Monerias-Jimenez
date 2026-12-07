@@ -331,6 +331,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .leyenda-muestra{width:.85rem;height:.85rem;border-radius:2px;border:1px solid transparent;display:inline-block}
 .leyenda-muestra.libre{background:#EAF6EF;border-color:var(--green)}
 .leyenda-muestra.ocupada{background:#FFF4E0;border-color:var(--amber)}
+.leyenda-muestra.desplazable{background:#FFF4E0;border:2px dashed var(--uco-azul)}
 .leyenda-muestra.ocupada-uco{background:#FDECE9;border-color:var(--red)}
 .leyenda-muestra.bloqueada{background:#ECEFF0;border-color:#9AA8AC}
 
@@ -348,14 +349,30 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .franja{display:flex;flex-direction:column;gap:.25rem;width:100%;text-align:left;padding:.65rem .75rem;border-radius:var(--r);border:1px solid var(--rule);font:inherit;transition:transform .12s,box-shadow .12s,border-color .12s}
 .franja-cab{display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-variant-numeric:tabular-nums;font-weight:600;font-size:.9rem}
 .franja-meta{font-size:.82rem;line-height:1.3}
+.franja-badges{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.15rem}
 .franja.libre{background:#EAF6EF;border-color:#84C59F;color:#14472B;cursor:pointer}
 .franja.libre:hover{background:#DCF0E4;border-color:var(--green);box-shadow:0 2px 8px rgba(46,139,87,.16);transform:translateY(-1px)}
 .franja.pasada{background:#F4F6F5;border-color:var(--rule);color:var(--ink-soft);cursor:not-allowed;opacity:.78}
 .franja.ocupada{background:#FFF4E0;border-color:var(--amber);color:#5A3C04;cursor:not-allowed}
+.franja.ocupada.desplazable{cursor:pointer;border:1.5px dashed var(--uco-azul);background:linear-gradient(135deg,#FFF8E6 0%,#E6F0FA 100%);color:var(--uco-azul)}
+.franja.ocupada.desplazable:hover{border-style:solid;box-shadow:0 2px 8px rgba(0,51,102,.18);transform:translateY(-1px)}
 .franja.ocupada-uco{background:#FDECE9;border-color:var(--red);color:#6A1F14;cursor:not-allowed}
 .franja.bloqueada{background:#ECEFF0;border-color:#B4BFC2;color:#4A5E63;cursor:not-allowed;background-image:repeating-linear-gradient(-45deg,rgba(180,65,47,.06),rgba(180,65,47,.06) 8px,transparent 8px,transparent 16px)}
 .disp-tabla-semana .franja{padding:.45rem .5rem;font-size:.82rem}
 .disp-tabla-semana .franja-cab{font-size:.8rem}
+
+/* HU-08 y HU-09: Modal de solicitud de reserva e indicadores de prioridad UCO */
+.modal-res-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;padding:.75rem .9rem;margin-bottom:1rem;background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);font-size:.88rem}
+.modal-res-resumen strong{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);margin-bottom:.15rem}
+.modal-res-alerta{padding:.7rem .9rem;margin-bottom:.9rem;border:1px solid var(--rule);border-left:4px solid var(--red);border-radius:var(--r);background:#FDECE9;color:var(--danger-ink);font-size:.9rem}
+.modal-res-alerta.info{border-left-color:var(--uco-azul);background:var(--accent-soft);color:var(--uco-azul)}
+.btn-cerrar-modal{background:none;border:0;padding:.25rem .5rem;font-size:1.3rem;line-height:1;color:var(--ink-soft);cursor:pointer;border-radius:var(--r)}
+.btn-cerrar-modal:hover{background:var(--bone);color:var(--ink)}
+
+.banner-prioridad{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;padding:.65rem .9rem;margin-bottom:1rem;border-radius:var(--r);border:1px solid var(--rule);font-size:.9rem;font-weight:500}
+.banner-prioridad.uco{background:var(--accent-soft);border-color:#93C5FD;border-left:4px solid var(--uco-azul);color:var(--uco-azul)}
+.banner-prioridad.externo{background:var(--warn-bg);border-color:#FCD34D;border-left:4px solid var(--warn);color:var(--warn-ink)}
+.reserva-badges{display:inline-flex;flex-wrap:wrap;gap:.35rem;margin-left:.4rem;vertical-align:middle}
 
 /* === CSS MODULO ISMAEL === */
 .notif-item.noleida .titulo{font-weight:600}
@@ -717,7 +734,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     </div>
   </section>
 
-  <!-- HU-07: Consulta visual de disponibilidad por franjas horarias (CU-06, RF-14, RNF-03, RNF-05, RI-06, RI-08) -->
+  <!-- HU-07, HU-08 y HU-09: Disponibilidad, reserva transaccional y priorización institucional UCO -->
   <section class="view" id="view-disponibilidad-equipo">
     <div class="panel">
       <div class="cabecera">
@@ -726,10 +743,13 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
           <p class="muted" id="disp-subtitulo" style="margin:0">Consulta en tiempo real de franjas horarias por equipo.</p>
         </div>
         <div class="acciones" style="margin:0">
+          <button type="button" class="btn mini" id="btn-disp-solicitar-reserva" hidden>Solicitar Reserva</button>
           <button type="button" class="btn mini sec" id="btn-disp-volver-ficha" hidden>Ver ficha técnica</button>
           <button type="button" class="btn mini sec" data-nav="view-catalogo">Volver al catálogo</button>
         </div>
       </div>
+
+      <div id="disp-banner-prioridad" class="banner-prioridad" hidden></div>
 
       <div class="disp-controles">
         <div class="campo">
@@ -763,9 +783,10 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
           <span id="disp-rt-texto">Conectando tiempo real…</span>
         </span>
         <div class="disp-leyenda" aria-label="Leyenda de estados de franja">
-          <span class="leyenda-item"><span class="leyenda-muestra libre"></span>Libre (clicable)</span>
-          <span class="leyenda-item"><span class="leyenda-muestra ocupada"></span>Ocupada (Externo)</span>
-          <span class="leyenda-item"><span class="leyenda-muestra ocupada-uco"></span>Ocupada (UCO)</span>
+          <span class="leyenda-item"><span class="leyenda-muestra libre"></span>Libre</span>
+          <span class="leyenda-item"><span class="leyenda-muestra ocupada"></span>Reserva Externa</span>
+          <span class="leyenda-item"><span class="leyenda-muestra desplazable"></span>Externa desplazable por UCO (&gt;24h)</span>
+          <span class="leyenda-item"><span class="leyenda-muestra ocupada-uco"></span>Prioridad UCO</span>
           <span class="leyenda-item"><span class="leyenda-muestra bloqueada"></span>Bloqueado / Mantenimiento</span>
         </div>
       </div>
@@ -782,11 +803,52 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
         <div class="vacio">Selecciona un equipo para consultar su parrilla horaria.</div>
       </div>
     </div>
+
+    <!-- HU-08 y HU-09: Modal de solicitud transaccional de reserva (crear_reserva_segura) -->
+    <div class="modal-overlay" id="modal-reserva-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-res-titulo" hidden>
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2 id="modal-res-titulo">Solicitar Reserva</h2>
+          <button type="button" class="btn-cerrar-modal" id="btn-modal-res-x" aria-label="Cerrar ventana">×</button>
+        </div>
+        <form id="form-modal-reserva">
+          <div class="modal-body">
+            <div id="modal-res-prioridad" class="banner-prioridad" hidden></div>
+            <div class="modal-res-resumen" id="modal-res-resumen"></div>
+            <div id="modal-res-alerta" class="modal-res-alerta" role="alert" hidden></div>
+            <div class="form-grid">
+              <div class="campo ancho">
+                <label for="mres-equipo">Equipo científico</label>
+                <select id="mres-equipo" required></select>
+              </div>
+              <div class="campo ancho">
+                <label for="mres-fecha">Fecha de reserva</label>
+                <input id="mres-fecha" type="date" required>
+              </div>
+              <div class="campo">
+                <label for="mres-hora-inicio">Hora de inicio</label>
+                <input id="mres-hora-inicio" type="time" step="60" required>
+              </div>
+              <div class="campo">
+                <label for="mres-hora-fin">Hora de fin</label>
+                <input id="mres-hora-fin" type="time" step="60" required>
+              </div>
+            </div>
+            <p class="form-help" id="mres-ayuda-horario" style="margin-top:.65rem"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="btn-modal-res-cancelar">Cancelar</button>
+            <button type="submit" class="btn-primary" id="btn-modal-res-confirmar">Confirmar reserva</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="view-reservas">
     <div class="panel">
       <h1>Nueva reserva</h1>
+      <div id="res-banner-prioridad" class="banner-prioridad" hidden></div>
       <form id="form-reserva">
         <div class="form-grid">
           <div class="campo ancho"><label for="res-equipo">Equipo</label><select id="res-equipo" required></select></div>
@@ -1660,7 +1722,7 @@ async function iniciarApp() {
 })();
 
 // === JS MODULO ADRI ===
-// Catálogo, filtrado combinable, ficha detallada, disponibilidad en tiempo real (HU-07) y reservas. Dueño: Adri.
+// Catálogo, filtrado combinable, ficha detallada, disponibilidad en tiempo real (HU-07), reservas transaccionales (HU-08) y priorización UCO (HU-09). Dueño: Adri.
 const Adri = {
   equipos: [],
   equiposIndexados: [],
@@ -1673,20 +1735,27 @@ const Adri = {
   dispModo: 'dia',     // 'dia' | 'semana'
   dispReservas: [],
   dispCanal: null,
-  dispCanalEquipoId: null
+  dispCanalEquipoId: null,
+  // Estado HU-08 / HU-09 (Modal solicitud de reserva transaccional y prioridad UCO)
+  modalReservaAbierto: false,
+  modalReservaOrigenBtn: null,
+  modalReservaDesplazamiento: false
 };
 (function moduloAdri() {
   registrarVista('view-catalogo', { publica: true, onEnter: cargarEquipos });
   registrarVista('view-ficha-equipo', { publica: true, onEnter: renderFichaEquipo });
   registrarVista('view-disponibilidad-equipo', { publica: true, onEnter: entrarDisponibilidad });
-  registrarVista('view-reservas', { requiereAprobada: true, onEnter: () => { rellenarSelectEquipos(); cargarReservas(); } });
+  registrarVista('view-reservas', { requiereAprobada: true, onEnter: () => { pintarBannerPrioridad($('#res-banner-prioridad')); rellenarSelectEquipos(); cargarReservas(); } });
 
   App.hooksLogin.push(async () => {
     await cargarEquipos();
+    pintarBannerPrioridad($('#disp-banner-prioridad'));
+    pintarBannerPrioridad($('#res-banner-prioridad'));
     suscribirTabla('equipos', 'equipos', () => cargarEquipos());
     suscribirTabla('reservas', 'reservas', () => cargarReservas(), `usuario_id=eq.${App.user.id}`);
   });
   App.hooksLogout.push(() => {
+    cerrarModalReserva();
     desuscribirDisponibilidad();
     Adri.equipos = [];
     Adri.equiposIndexados = [];
@@ -1694,16 +1763,37 @@ const Adri = {
     Adri.equipoSeleccionadoId = null;
     Adri.dispEquipoId = null;
     Adri.dispReservas = [];
+    pintarBannerPrioridad($('#disp-banner-prioridad'));
+    pintarBannerPrioridad($('#res-banner-prioridad'));
     if (App.vistaActual === 'view-catalogo' || App.vistaActual === 'view-ficha-equipo' || App.vistaActual === 'view-disponibilidad-equipo') {
       cargarEquipos();
     }
   });
 
+  const MS_24H = 24 * 60 * 60 * 1000;
   const PILOTO = {
     disponible: ['ok', 'Disponible'],
     ocupado: ['warn', 'Ocupado'],
     bloqueado_mantenimiento: ['err', 'Bloqueado/En Mantenimiento']
   };
+
+  const esUsuarioUco = () => String(App.perfil?.vinculacion || '').toUpperCase() === 'UCO';
+
+  /** HU-09: Pinta el indicador visual de vinculación y prioridad institucional del usuario activo. */
+  function pintarBannerPrioridad(el) {
+    if (!el) return;
+    if (!App.user || !App.perfil) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    const uco = esUsuarioUco();
+    el.className = `banner-prioridad ${uco ? 'uco' : 'externo'}`;
+    el.innerHTML = uco
+      ? `<span>Perfil UCO — Prioridad Institucional Activa</span><span class="badge-uco">Prioridad UCO</span>`
+      : `<span>Perfil Externo — Sujeto a prioridad UCO hasta 24h antes</span><span class="badge-externo">Reserva Externa</span>`;
+    el.hidden = false;
+  }
 
   function normalizarTexto(txt) {
     return String(txt || '')
@@ -1944,7 +2034,7 @@ const Adri = {
     `;
   }
 
-  /* ===================== HU-07 · Disponibilidad visual y Realtime ===================== */
+  /* ===================== HU-07 y HU-09 · Disponibilidad visual y Realtime ===================== */
 
   const pad2 = n => String(n).padStart(2, '0');
   function fechaLocalISO(d = new Date()) {
@@ -1965,7 +2055,6 @@ const Adri = {
   function obtenerDiasPeriodo() {
     const base = parseFechaLocal(Adri.dispFecha || fechaLocalISO());
     if (Adri.dispModo === 'dia') return [base];
-    // Semana de lunes a domingo que contiene la fecha seleccionada
     const diaSemana = (base.getDay() + 6) % 7; // 0 = lunes
     const lunes = new Date(base);
     lunes.setDate(base.getDate() - diaSemana);
@@ -2062,6 +2151,7 @@ const Adri = {
   async function entrarDisponibilidad() {
     if (!Adri.dispFecha) Adri.dispFecha = fechaLocalISO();
     $('#disp-fecha').value = Adri.dispFecha;
+    pintarBannerPrioridad($('#disp-banner-prioridad'));
     if (!Adri.equipos.length) {
       await cargarEquipos();
     }
@@ -2079,15 +2169,18 @@ const Adri = {
     const cont = $('#disp-parrilla');
     const avisoBloqueo = $('#disp-aviso-bloqueo');
     const btnFicha = $('#btn-disp-volver-ficha');
+    const btnSolicitar = $('#btn-disp-solicitar-reserva');
+
+    pintarBannerPrioridad($('#disp-banner-prioridad'));
 
     if (!equipoId) {
       avisoBloqueo.hidden = true;
       btnFicha.hidden = true;
+      if (btnSolicitar) btnSolicitar.hidden = true;
       cont.innerHTML = '<div class="vacio">No hay ningún equipo seleccionado.</div>';
       return;
     }
 
-    // Aseguramos leer el estado más reciente del equipo seleccionado
     let equipo = Adri.equipos.find(e => e.id === equipoId);
     if (!equipo || esEventoRealtime) {
       const { data: eqFresh } = await db
@@ -2105,11 +2198,16 @@ const Adri = {
     if (!equipo) {
       avisoBloqueo.hidden = true;
       btnFicha.hidden = true;
+      if (btnSolicitar) btnSolicitar.hidden = true;
       cont.innerHTML = '<div class="vacio">El equipo seleccionado no está disponible o requiere iniciar sesión.</div>';
       return;
     }
 
     btnFicha.hidden = false;
+    if (btnSolicitar) {
+      btnSolicitar.hidden = false;
+      btnSolicitar.disabled = equipo.estado === 'bloqueado_mantenimiento';
+    }
     const aperturaTxt = String(equipo.hora_apertura || '08:00').slice(0, 5);
     const cierreTxt = String(equipo.hora_cierre || '20:00').slice(0, 5);
     $('#disp-subtitulo').textContent = `${equipo.codigo} · ${equipo.nombre} (${equipo.laboratorio}) · Horario ${aperturaTxt}–${cierreTxt}`;
@@ -2120,33 +2218,37 @@ const Adri = {
     const hasta = new Date(dias[dias.length - 1]);
     hasta.setHours(23, 59, 59, 999);
 
-    // Consulta de reservas activas del equipo en el rango (sin exponer datos sensibles)
+    // Usamos primero la RPC SECURITY DEFINER disponibilidad_equipo para usuarios autenticados:
+    // devuelve TODAS las reservas activas del equipo (incluyendo terceros) con prioridad_uco sin exponer datos privados.
     let reservas = [];
-    const { data, error } = await db
-      .from('reservas')
-      .select('id,fecha_inicio,fecha_fin,estado,prioridad_uco,perfiles(vinculacion)')
-      .eq('equipo_id', equipoId)
-      .in('estado', ['confirmada', 'pendiente_prioridad'])
-      .lt('fecha_inicio', hasta.toISOString())
-      .gt('fecha_fin', desde.toISOString())
-      .order('fecha_inicio', { ascending: true });
-
-    if (!error && Array.isArray(data)) {
-      reservas = data;
-    } else {
-      // Respaldo mediante RPC si RLS restringe la lectura directa de reservas de terceros
-      const { data: rpcData } = await db.rpc('disponibilidad_equipo', {
+    let cargadoPorRpc = false;
+    if (App.user) {
+      const { data: rpcData, error: rpcError } = await db.rpc('disponibilidad_equipo', {
         p_equipo: equipoId,
         p_desde: desde.toISOString(),
         p_hasta: hasta.toISOString()
       });
-      reservas = (rpcData || []).map(r => ({
-        fecha_inicio: r.fecha_inicio,
-        fecha_fin: r.fecha_fin,
-        estado: r.estado || 'confirmada',
-        prioridad_uco: Boolean(r.prioridad_uco),
-        perfiles: r.vinculacion ? { vinculacion: r.vinculacion } : null
-      }));
+      if (!rpcError && Array.isArray(rpcData)) {
+        reservas = rpcData.map(r => ({
+          fecha_inicio: r.fecha_inicio,
+          fecha_fin: r.fecha_fin,
+          estado: r.estado || 'confirmada',
+          prioridad_uco: Boolean(r.prioridad_uco)
+        }));
+        cargadoPorRpc = true;
+      }
+    }
+
+    if (!cargadoPorRpc) {
+      const { data, error } = await db
+        .from('reservas')
+        .select('id,fecha_inicio,fecha_fin,estado,prioridad_uco,perfiles(vinculacion)')
+        .eq('equipo_id', equipoId)
+        .in('estado', ['confirmada', 'pendiente_prioridad'])
+        .lt('fecha_inicio', hasta.toISOString())
+        .gt('fecha_fin', desde.toISOString())
+        .order('fecha_inicio', { ascending: true });
+      if (!error && Array.isArray(data)) reservas = data;
     }
 
     Adri.dispReservas = reservas;
@@ -2161,8 +2263,8 @@ const Adri = {
       ? String(reserva.perfiles.vinculacion).toUpperCase()
       : (reserva?.prioridad_uco ? 'UCO' : 'EXTERNO');
     const esUco = vinc === 'UCO';
-    const estadoTxt = reserva?.estado === 'pendiente_prioridad' ? 'Pendiente prioridad' : 'Confirmada';
-    return { esUco, etiquetaVinc: esUco ? 'UCO' : 'Externo', estadoTxt };
+    const estadoTxt = reserva?.estado === 'pendiente_prioridad' ? 'Sujeta a prioridad UCO' : 'Confirmada';
+    return { esUco, etiquetaVinc: esUco ? 'Prioridad UCO' : 'Reserva Externa', estadoTxt };
   }
 
   function construirCeldaFranja(equipo, inicioSlot, finSlot, reservas, bloqueado, ahora) {
@@ -2175,19 +2277,47 @@ const Adri = {
       </div>`;
     }
 
-    const solape = reservas.find(r => {
+    const solapes = reservas.filter(r => {
       const rIni = new Date(r.fecha_inicio);
       const rFin = new Date(r.fecha_fin);
       return rIni < finSlot && rFin > inicioSlot;
     });
 
-    if (solape) {
-      const { esUco, etiquetaVinc, estadoTxt } = clasificarReservaFranja(solape);
-      const clase = esUco ? 'ocupada-uco' : 'ocupada';
-      const icono = esUco ? '🔒' : '⏳';
-      return `<div class="franja ${clase}" aria-disabled="true">
-        <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">${icono}</span></div>
-        <div class="franja-meta">${esc(estadoTxt)} · <strong>${esc(etiquetaVinc)}</strong></div>
+    if (solapes.length) {
+      const hayUco = solapes.some(r => clasificarReservaFranja(r).esUco);
+      if (hayUco) {
+        return `<div class="franja ocupada-uco" aria-disabled="true">
+          <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">🔒</span></div>
+          <div class="franja-meta">Confirmada · No desplazable</div>
+          <div class="franja-badges"><span class="badge-uco">Prioridad UCO</span></div>
+        </div>`;
+      }
+
+      // Ocupada únicamente por reserva(s) de usuario(s) EXTERNO(s)
+      const { estadoTxt } = clasificarReservaFranja(solapes[0]);
+      const masDe24h = (inicioSlot.getTime() - ahora.getTime()) >= MS_24H;
+      const ucoAprobado = App.user && App.perfil?.estado_cuenta === 'aprobada' && esUsuarioUco();
+
+      if (masDe24h && ucoAprobado) {
+        return `<button type="button" class="franja ocupada desplazable"
+          data-reservar-inicio="${esc(formatoDatetimeLocal(inicioSlot))}"
+          data-reservar-fin="${esc(formatoDatetimeLocal(finSlot))}"
+          data-desplazar-externo="1"
+          title="Franja ocupada por externo (>24h). Clic para solicitar con prioridad UCO y desplazar.">
+          <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">⚡</span></div>
+          <div class="franja-meta">Desplazable por UCO (&gt;24h) · Clic para reservar</div>
+          <div class="franja-badges"><span class="badge-externo">Reserva Externa</span></div>
+        </button>`;
+      }
+
+      const notaPlazo = masDe24h
+        ? `${estadoTxt} · Desplazable por UCO (&gt;24h)`
+        : 'Confirmada · &lt;24h (bloqueada)';
+
+      return `<div class="franja ocupada" aria-disabled="true">
+        <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">⏳</span></div>
+        <div class="franja-meta">${notaPlazo}</div>
+        <div class="franja-badges"><span class="badge-externo">Reserva Externa</span></div>
       </div>`;
     }
 
@@ -2201,7 +2331,7 @@ const Adri = {
     return `<button type="button" class="franja libre"
       data-reservar-inicio="${esc(formatoDatetimeLocal(inicioSlot))}"
       data-reservar-fin="${esc(formatoDatetimeLocal(finSlot))}"
-      title="Clic para iniciar reserva de ${horaTxt}">
+      title="Clic para solicitar reserva de ${horaTxt}">
       <div class="franja-cab"><span>${horaTxt}</span><span aria-hidden="true">✓</span></div>
       <div class="franja-meta">Libre · Clic para reservar</div>
     </button>`;
@@ -2241,7 +2371,6 @@ const Adri = {
       return;
     }
 
-    // Vista semanal (tabla lunes a domingo x bloques de 1 hora)
     const cabDias = dias.map(d => {
       const label = d.toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: '2-digit' });
       return `<th style="text-transform:capitalize">${esc(label)}</th>`;
@@ -2265,7 +2394,245 @@ const Adri = {
       </div>`;
   }
 
-  // Eventos de la vista de disponibilidad (HU-07)
+  /* ===================== HU-08 y HU-09 · Modal de solicitud de reserva transaccional ===================== */
+
+  const modalReservaOverlay = $('#modal-reserva-overlay');
+  const formModalReserva = $('#form-modal-reserva');
+  const modalReservaAlerta = $('#modal-res-alerta');
+
+  function mostrarAlertaModalReserva(texto, tipo = 'error') {
+    modalReservaAlerta.textContent = texto;
+    modalReservaAlerta.className = `modal-res-alerta${tipo === 'info' ? ' info' : ''}`;
+    modalReservaAlerta.hidden = false;
+  }
+  function ocultarAlertaModalReserva() {
+    modalReservaAlerta.hidden = true;
+    modalReservaAlerta.textContent = '';
+  }
+
+  function actualizarResumenModalReserva() {
+    const equipoId = $('#mres-equipo').value;
+    const equipo = Adri.equipos.find(e => e.id === equipoId);
+    const resumen = $('#modal-res-resumen');
+    const ayuda = $('#mres-ayuda-horario');
+    pintarBannerPrioridad($('#modal-res-prioridad'));
+
+    if (!equipo) {
+      resumen.innerHTML = '';
+      ayuda.textContent = '';
+      return;
+    }
+    const apertura = String(equipo.hora_apertura || '08:00').slice(0, 5);
+    const cierre = String(equipo.hora_cierre || '20:00').slice(0, 5);
+    const [, estadoTxt] = PILOTO[equipo.estado] || ['', equipo.estado];
+    const uco = esUsuarioUco();
+    resumen.innerHTML = `
+      <div><strong>Laboratorio / Ubicación</strong>${esc(equipo.laboratorio)} · ${esc(equipo.ubicacion_fisica)}</div>
+      <div><strong>Horario operativo</strong>${esc(apertura)} – ${esc(cierre)}</div>
+      <div><strong>Estado del equipo</strong>${esc(estadoTxt)}</div>
+    `;
+    ayuda.textContent = uco
+      ? `Horario operativo: ${apertura}–${cierre}. Con más de 24h de antelación, tu reserva UCO puede desplazar reservas de usuarios externos.`
+      : `Horario operativo: ${apertura}–${cierre}. Las reservas externas con más de 48h de antelación quedan sujetas a prioridad institucional UCO hasta 24h antes del inicio.`;
+  }
+
+  function abrirModalReserva({ equipoId, inicioISO, finISO, desplazarExterno = false, origenBtn = null } = {}) {
+    if (!App.user) {
+      mostrarAlerta('Inicia sesión para solicitar una reserva.', 'aviso');
+      navigateTo('view-login');
+      return;
+    }
+    if (App.perfil?.estado_cuenta !== 'aprobada') {
+      mostrarAlerta('Tu cuenta debe estar aprobada por un administrador para reservar equipos.', 'aviso');
+      return;
+    }
+
+    const selEquipo = $('#mres-equipo');
+    selEquipo.innerHTML = Adri.equipos
+      .map(e => `<option value="${esc(e.id)}">${esc(e.codigo)} · ${esc(e.nombre)}${e.estado === 'bloqueado_mantenimiento' ? ' (Bloqueado)' : ''}</option>`)
+      .join('');
+
+    const idObjetivo = equipoId || Adri.dispEquipoId || (Adri.equipos[0] && Adri.equipos[0].id);
+    if (idObjetivo && $(`#mres-equipo option[value="${idObjetivo}"]`)) {
+      selEquipo.value = idObjetivo;
+    }
+
+    const equipo = Adri.equipos.find(e => e.id === selEquipo.value);
+    if (!equipo) {
+      mostrarAlerta('No hay equipos disponibles para solicitar reserva.', 'aviso');
+      return;
+    }
+
+    let fechaStr = Adri.dispFecha || fechaLocalISO();
+    let hIniStr = String(equipo.hora_apertura || '09:00').slice(0, 5);
+    let hFinStr = `${pad2(Math.min(23, Number(hIniStr.slice(0, 2)) + 1))}:${hIniStr.slice(3, 5)}`;
+
+    if (inicioISO && finISO) {
+      const [fI, tI] = String(inicioISO).split('T');
+      const [, tF] = String(finISO).split('T');
+      if (fI) fechaStr = fI;
+      if (tI) hIniStr = tI.slice(0, 5);
+      if (tF) hFinStr = tF.slice(0, 5);
+    }
+
+    $('#mres-fecha').value = fechaStr;
+    $('#mres-hora-inicio').value = hIniStr;
+    $('#mres-hora-fin').value = hFinStr;
+    ocultarAlertaModalReserva();
+    actualizarResumenModalReserva();
+
+    Adri.modalReservaDesplazamiento = Boolean(desplazarExterno);
+    if (desplazarExterno && esUsuarioUco()) {
+      mostrarAlertaModalReserva(
+        'Esta franja está ocupada por una reserva externa. Al contar con Perfil UCO y más de 24 horas de antelación, al confirmar se aplicará la prioridad institucional y la reserva externa pasará a estado «Desplazada por UCO».',
+        'info'
+      );
+    }
+
+    const btnConfirmar = $('#btn-modal-res-confirmar');
+    btnConfirmar.textContent = desplazarExterno && esUsuarioUco()
+      ? 'Confirmar con Prioridad UCO'
+      : 'Confirmar reserva';
+
+    Adri.modalReservaOrigenBtn = origenBtn;
+    Adri.modalReservaAbierto = true;
+    modalReservaOverlay.hidden = false;
+    $('#mres-hora-inicio').focus();
+  }
+
+  function cerrarModalReserva() {
+    if (!modalReservaOverlay) return;
+    modalReservaOverlay.hidden = true;
+    Adri.modalReservaAbierto = false;
+    Adri.modalReservaDesplazamiento = false;
+    ocultarAlertaModalReserva();
+    if (Adri.modalReservaOrigenBtn && document.contains(Adri.modalReservaOrigenBtn)) {
+      Adri.modalReservaOrigenBtn.focus();
+    }
+    Adri.modalReservaOrigenBtn = null;
+  }
+
+  function extraerMensajeErrorRPC(error) {
+    if (!error) return 'Error desconocido al procesar la solicitud de reserva.';
+    const raw = String(error.message || error.details || error).trim();
+    return raw || 'No se pudo completar la reserva por un conflicto en el servidor.';
+  }
+
+  $('#mres-equipo').addEventListener('change', () => {
+    ocultarAlertaModalReserva();
+    actualizarResumenModalReserva();
+  });
+  $('#mres-fecha').addEventListener('change', ocultarAlertaModalReserva);
+  $('#mres-hora-inicio').addEventListener('input', ocultarAlertaModalReserva);
+  $('#mres-hora-fin').addEventListener('input', ocultarAlertaModalReserva);
+
+  $('#btn-modal-res-cancelar').addEventListener('click', cerrarModalReserva);
+  $('#btn-modal-res-x').addEventListener('click', cerrarModalReserva);
+  modalReservaOverlay.addEventListener('click', e => {
+    if (e.target === modalReservaOverlay && !$('#btn-modal-res-confirmar').disabled) {
+      cerrarModalReserva();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && Adri.modalReservaAbierto && !$('#btn-modal-res-confirmar').disabled) {
+      cerrarModalReserva();
+    }
+  });
+
+  formModalReserva.addEventListener('submit', async e => {
+    e.preventDefault();
+    ocultarAlertaModalReserva();
+
+    if (!App.user) {
+      cerrarModalReserva();
+      navigateTo('view-login');
+      return;
+    }
+
+    const equipoId = $('#mres-equipo').value;
+    const fechaVal = $('#mres-fecha').value;
+    const hIniVal = $('#mres-hora-inicio').value;
+    const hFinVal = $('#mres-hora-fin').value;
+
+    if (!equipoId || !fechaVal || !hIniVal || !hFinVal) {
+      return mostrarAlertaModalReserva('Completa el equipo, la fecha, la hora de inicio y la hora de fin.');
+    }
+
+    const [y, m, d] = fechaVal.split('-').map(Number);
+    const [hi, mi] = hIniVal.split(':').map(Number);
+    const [hf, mf] = hFinVal.split(':').map(Number);
+    const dtInicio = new Date(y, m - 1, d, hi, mi, 0, 0);
+    const dtFin = new Date(y, m - 1, d, hf, mf, 0, 0);
+
+    if (!(dtFin > dtInicio)) {
+      return mostrarAlertaModalReserva('La hora de fin debe ser posterior a la hora de inicio.');
+    }
+
+    const btnConfirmar = $('#btn-modal-res-confirmar');
+    const btnCancelar = $('#btn-modal-res-cancelar');
+    const textoOriginal = btnConfirmar.textContent;
+    btnConfirmar.disabled = true;
+    btnCancelar.disabled = true;
+    btnConfirmar.textContent = 'Verificando prioridad y reservando…';
+
+    const t0 = performance.now();
+    try {
+      const { data: resultado, error } = await db.rpc('crear_reserva_segura', {
+        p_usuario_id: App.user.id,
+        p_equipo_id: equipoId,
+        p_fecha_inicio: dtInicio.toISOString(),
+        p_fecha_fin: dtFin.toISOString()
+      });
+
+      if (error) {
+        const msgServidor = extraerMensajeErrorRPC(error);
+        mostrarAlertaModalReserva(msgServidor, 'error');
+        mostrarAlerta(msgServidor, 'error', 6500);
+        if (App.vistaActual === 'view-disponibilidad-equipo') {
+          await cargarYRenderizarDisponibilidad(true);
+        }
+        return;
+      }
+
+      cerrarModalReserva();
+      Adri.dispEquipoId = equipoId;
+      Adri.dispFecha = fechaVal;
+      if ($('#disp-equipo')) $('#disp-equipo').value = equipoId;
+      if ($('#disp-fecha')) $('#disp-fecha').value = fechaVal;
+
+      await Promise.all([
+        cargarYRenderizarDisponibilidad(true),
+        cargarReservas()
+      ]);
+      suscribirDisponibilidadRealtime(equipoId);
+
+      const ms = Math.round(performance.now() - t0);
+      const desplazadas = Number(resultado?.desplazadas || 0);
+      console.info(`[HU-09] Reserva ${resultado?.id || ''} creada (${desplazadas} desplazadas) en ${ms} ms`);
+
+      if (desplazadas > 0) {
+        mostrarAlerta(
+          `Reserva UCO confirmada con prioridad institucional (se ${desplazadas === 1 ? 'ha desplazado 1 reserva externa' : `han desplazado ${desplazadas} reservas externas`}).`,
+          'exito',
+          6000
+        );
+      } else if (resultado?.estado === 'pendiente_prioridad') {
+        mostrarAlerta('Reserva externa registrada (sujeta a prioridad institucional UCO hasta 24h antes).', 'exito', 5500);
+      } else {
+        mostrarAlerta('Reserva confirmada correctamente. El calendario se ha actualizado.', 'exito');
+      }
+    } catch (err) {
+      const msgRed = extraerMensajeErrorRPC(err);
+      mostrarAlertaModalReserva(msgRed, 'error');
+      mostrarAlerta(msgRed, 'error');
+    } finally {
+      btnConfirmar.disabled = false;
+      btnCancelar.disabled = false;
+      btnConfirmar.textContent = textoOriginal;
+    }
+  });
+
+  // Eventos de la vista de disponibilidad (HU-07, HU-08 y HU-09)
   $('#disp-equipo').addEventListener('change', async e => {
     Adri.dispEquipoId = e.target.value;
     Adri.equipoSeleccionadoId = e.target.value;
@@ -2305,29 +2672,24 @@ const Adri = {
     if (Adri.dispEquipoId) abrirFichaEquipo(Adri.dispEquipoId);
   });
 
-  // Clic en una franja libre: inicia reserva pre-rellenada
+  $('#btn-disp-solicitar-reserva').addEventListener('click', e => {
+    abrirModalReserva({
+      equipoId: Adri.dispEquipoId,
+      origenBtn: e.currentTarget
+    });
+  });
+
+  // Clic en una franja libre o externa desplazable (>24h para UCO)
   $('#disp-parrilla').addEventListener('click', e => {
     const btn = e.target.closest('button[data-reservar-inicio]');
     if (!btn) return;
-    if (!App.user) {
-      mostrarAlerta('Inicia sesión para reservar esta franja horaria.', 'aviso');
-      navigateTo('view-login');
-      return;
-    }
-    if (App.perfil?.estado_cuenta !== 'aprobada') {
-      mostrarAlerta('Tu cuenta debe estar aprobada por un administrador para reservar equipos.', 'aviso');
-      return;
-    }
-    const inicioVal = btn.dataset.reservarInicio;
-    const finVal = btn.dataset.reservarFin;
-    const equipoId = Adri.dispEquipoId;
-    navigateTo('view-reservas');
-    if (equipoId && $(`#res-equipo option[value="${equipoId}"]`)) {
-      $('#res-equipo').value = equipoId;
-    }
-    $('#res-inicio').value = inicioVal;
-    $('#res-fin').value = finVal;
-    mostrarAlerta('Franja seleccionada. Confirma los datos para completar tu reserva.', 'info', 3500);
+    abrirModalReserva({
+      equipoId: Adri.dispEquipoId,
+      inicioISO: btn.dataset.reservarInicio,
+      finISO: btn.dataset.reservarFin,
+      desplazarExterno: btn.dataset.desplazarExterno === '1',
+      origenBtn: btn
+    });
   });
 
   // Eventos de búsqueda y filtros combinables (HU-06)
@@ -2381,12 +2743,21 @@ const Adri = {
   function renderReservas() {
     const ul = $('#lista-reservas');
     if (!Adri.reservas.length) { ul.innerHTML = '<li class="vacio">Aún no tienes reservas.</li>'; return; }
+    const ETIQUETA_ESTADO_RES = {
+      confirmada: 'Confirmada',
+      pendiente_prioridad: 'Sujeta a prioridad UCO',
+      cancelada: 'Cancelada',
+      desplazada_uco: 'Desplazada por UCO'
+    };
     ul.innerHTML = Adri.reservas.map(r => {
-      const clase = r.estado === 'confirmada' ? 'ok' : r.estado === 'cancelada' ? '' : 'warn';
+      const clase = r.estado === 'confirmada' ? 'ok' : r.estado === 'desplazada_uco' ? 'err' : r.estado === 'cancelada' ? '' : 'warn';
       const activa = r.estado === 'confirmada' || r.estado === 'pendiente_prioridad';
-      return `<li><span class="piloto ${clase}">${esc(r.estado.replace('_', ' '))}</span>
-        <div><strong>${esc(r.equipos?.codigo)} · ${esc(r.equipos?.nombre)}</strong>
-          <div class="sub">${esc(formatearFecha(r.fecha_inicio))} → ${esc(formatearFecha(r.fecha_fin))}${r.prioridad_uco ? ' · prioridad UCO' : ''}</div></div>
+      const badgePrioridad = r.prioridad_uco
+        ? '<span class="badge-uco">Prioridad UCO</span>'
+        : '<span class="badge-externo">Reserva Externa</span>';
+      return `<li><span class="piloto ${clase}">${esc(ETIQUETA_ESTADO_RES[r.estado] || r.estado.replace('_', ' '))}</span>
+        <div><strong>${esc(r.equipos?.codigo)} · ${esc(r.equipos?.nombre)}</strong><span class="reserva-badges">${badgePrioridad}</span>
+          <div class="sub">${esc(formatearFecha(r.fecha_inicio))} → ${esc(formatearFecha(r.fecha_fin))}</div></div>
         <div>${activa ? `<button class="btn mini sec" data-cancelar="${esc(r.id)}">Cancelar</button>` : ''}</div></li>`;
     }).join('');
   }
@@ -2406,24 +2777,24 @@ const Adri = {
     if (!(fin > ini)) return mostrarAlerta('La hora de fin debe ser posterior a la de inicio.', 'aviso');
     if (ini < new Date()) return mostrarAlerta('El inicio debe estar en el futuro.', 'aviso');
 
-    const minutos = d => d.getHours() * 60 + d.getMinutes();
-    const hm = t => { const [h, m] = String(t).split(':'); return (+h) * 60 + (+m); };
-    const mismoDia = ini.toDateString() === fin.toDateString();
-    if (!mismoDia || minutos(ini) < hm(equipo.hora_apertura) || minutos(fin) > hm(equipo.hora_cierre)) {
-      return mostrarAlerta(`Horario del equipo: ${String(equipo.hora_apertura).slice(0,5)}–${String(equipo.hora_cierre).slice(0,5)} (mismo día).`, 'aviso');
-    }
-
     const btn = e.submitter; btn.disabled = true;
-    // TODO (Adri): lógica de prioridad UCO (desplazar reservas EXTERNO -> estado 'desplazada_uco').
-    // Por ahora, cualquier solape bloquea la reserva.
-    const { data: solapes, error: e1 } = await db.rpc('disponibilidad_equipo', { p_equipo: equipo.id, p_desde: ini.toISOString(), p_hasta: fin.toISOString() });
-    if (e1) { btn.disabled = false; return manejarError(e1, 'No se pudo comprobar la disponibilidad'); }
-    if (solapes.length) { btn.disabled = false; return mostrarAlerta('El equipo ya está reservado en ese tramo.', 'error'); }
-
-    const { error } = await db.from('reservas').insert({ usuario_id: App.user.id, equipo_id: equipo.id, fecha_inicio: ini.toISOString(), fecha_fin: fin.toISOString() });
+    const { data: resultado, error } = await db.rpc('crear_reserva_segura', {
+      p_usuario_id: App.user.id,
+      p_equipo_id: equipo.id,
+      p_fecha_inicio: ini.toISOString(),
+      p_fecha_fin: fin.toISOString()
+    });
     btn.disabled = false;
-    if (error) return manejarError(error, 'No se pudo crear la reserva');
-    mostrarAlerta('Reserva confirmada.', 'exito'); e.target.reset(); rellenarSelectEquipos(); cargarReservas();
+    if (error) return mostrarAlerta(extraerMensajeErrorRPC(error), 'error', 6500);
+    const desplazadas = Number(resultado?.desplazadas || 0);
+    if (desplazadas > 0) {
+      mostrarAlerta(`Reserva UCO confirmada con prioridad institucional (${desplazadas} reserva(s) externa(s) desplazada(s)).`, 'exito', 6000);
+    } else if (resultado?.estado === 'pendiente_prioridad') {
+      mostrarAlerta('Reserva externa registrada (sujeta a prioridad UCO hasta 24h antes).', 'exito', 5500);
+    } else {
+      mostrarAlerta('Reserva confirmada.', 'exito');
+    }
+    e.target.reset(); rellenarSelectEquipos(); cargarReservas();
   });
 })();
 
