@@ -397,6 +397,20 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .inc-aviso ul{margin:.25rem 0 0;padding-left:1.1rem}
 .inc-item-acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
 .inc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.15rem}
+
+/* HU-12 · Panel técnico: resolución de incidencias y reactivación de equipos */
+.tec-barra{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
+.tec-barra .campo{min-width:220px}
+.tec-solucion{margin-top:.35rem;padding:.5rem .7rem;border-left:3px solid var(--ok);background:var(--ok-bg);border-radius:var(--r);font-size:.88rem}
+.tec-dialogo{width:min(560px,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:0;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);color:var(--ink);box-shadow:0 20px 50px rgba(15,23,42,.35)}
+.tec-dialogo::backdrop{background:rgba(15,23,42,.6)}
+.tec-dialogo form{display:flex;flex-direction:column;gap:.9rem;padding:1.25rem}
+.tec-dialogo h2{margin:0;font-size:1.15rem}
+.tec-reactivar{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem .9rem;border:1px solid #94A3B8;border-radius:var(--r);cursor:pointer;font-weight:500}
+.tec-reactivar:has(input:checked){border-color:var(--ok);background:var(--ok-bg)}
+.tec-reactivar input{margin-top:.2rem;flex:none}
+.tec-reactivar:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.tec-dialogo .acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
 </style>
 </head>
 <body>
@@ -421,6 +435,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-catalogo">Catálogo de Equipos</button>
     <button data-nav="view-reservas" data-sesion>Reservas</button>
     <button data-nav="view-reportar-incidencia" data-sesion>Reportar Incidencia</button>
+    <button data-nav="view-panel-tecnico" data-sesion data-roles="tecnico,administrador">Panel Técnico de Incidencias</button>
     <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
     <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
     <button data-nav="view-admin-solicitudes" data-sesion data-roles="administrador">Solicitudes Pendientes<span class="badge" id="badge-solicitudes" hidden>0</span></button>
@@ -904,6 +919,43 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
       <ul class="registro" id="lista-incidencias"></ul>
     </div>
   </section>
+
+  <section class="view" id="view-panel-tecnico">
+    <div class="panel">
+      <h1>Panel técnico de incidencias</h1>
+      <p class="muted">Gestiona los partes: asígnatelos, ponlos en proceso, documenta la solución y ciérralos. Al cerrar una incidencia sobre un equipo bloqueado puedes reactivarlo.</p>
+      <div class="tec-barra">
+        <div class="campo">
+          <label for="tec-filtro-estado">Filtrar por estado</label>
+          <select id="tec-filtro-estado">
+            <option value="">Todos</option>
+            <option value="abierta" selected>Abiertas</option>
+            <option value="en_proceso">En proceso</option>
+            <option value="cerrada">Cerradas</option>
+          </select>
+        </div>
+        <span class="muted" id="tec-total" aria-live="polite"></span>
+      </div>
+      <ul class="registro" id="lista-partes"></ul>
+    </div>
+  </section>
+
+  <dialog id="dlg-resolver" class="tec-dialogo" aria-labelledby="dlg-resolver-titulo">
+    <form id="form-resolver">
+      <h2 id="dlg-resolver-titulo">Cerrar incidencia</h2>
+      <div id="dlg-resolver-resumen" class="muted"></div>
+      <div class="campo">
+        <label for="tec-solucion">Solución técnica aplicada <span class="req" aria-hidden="true">*</span></label>
+        <textarea id="tec-solucion" required minlength="10" maxlength="2000" placeholder="Describe la reparación o intervención realizada."></textarea>
+        <p class="form-help">Mínimo 10 caracteres.</p>
+      </div>
+      <div id="tec-bloque-reactivar" hidden></div>
+      <div class="acciones">
+        <button type="button" class="btn sec" id="btn-resolver-cancelar">Cancelar</button>
+        <button type="submit" class="btn" id="btn-resolver-confirmar">Cerrar incidencia</button>
+      </div>
+    </form>
+  </dialog>
 
   <section class="view" id="view-notificaciones">
     <div class="panel">
@@ -2813,6 +2865,9 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
   });
 
   registrarVista(VISTA, { requiereAprobada: true, onEnter: entrar });
+  // RNF-08: solo técnicos y administradores operan el panel (el router y el menú usan esta misma regla).
+  const VISTA_TEC = 'view-panel-tecnico';
+  registrarVista(VISTA_TEC, { roles: ['tecnico', 'administrador'], requiereAprobada: true, onEnter: entrarPanel });
   registrarVista('view-notificaciones', { onEnter: cargarNotificaciones });
 
   /** CU-10: el personal técnico (y administración) puede bloquear equipos desde el listado. */
@@ -2837,9 +2892,13 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
 
   App.hooksLogin.push(async () => {
     await cargarNotificaciones();
-    suscribirTabla('incidencias', 'incidencias', () => { if (App.vistaActual === VISTA) cargarIncidencias(); });
-    // RNF-05: el estado del equipo se refleja en esta vista en cuanto Realtime lo notifica.
+    suscribirTabla('incidencias', 'incidencias', () => {
+      if (App.vistaActual === VISTA) cargarIncidencias();
+      if (App.vistaActual === VISTA_TEC) cargarPartes();
+    });
+    // RNF-05: el estado del equipo se refleja en estas vistas en cuanto Realtime lo notifica.
     suscribirTabla('equipos_incidencias', 'equipos', async () => {
+      if (App.vistaActual === VISTA_TEC) { await cargarEquipos(); renderPartes(); return; }
       if (App.vistaActual !== VISTA) return;
       await cargarEquipos(); Ismael.rellenarEquipos(); renderActivas();
     });
@@ -2852,6 +2911,8 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
   App.hooksLogout.push(() => {
     $('#badge-notif').hidden = true;
     Ismael.equipos = []; Ismael.activas = []; Ismael.equipoPreseleccionado = null;
+    partes = []; nombresPerfil = {}; ctxResolver = null;
+    const dlg = $('#dlg-resolver'); if (dlg && dlg.open) dlg.close();
     const b = $('#btn-ficha-reportar'); if (b) b.remove();
   });
 
@@ -3002,17 +3063,8 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
       return;
     }
 
-    let cambios;
-    if (accion === 'tomar') cambios = { estado: 'en_proceso', tecnico_id: App.user.id };
-    else {
-      const solucion = prompt('Describe la solución aplicada:');
-      if (!solucion) return;
-      cambios = { estado: 'cerrada', solucion_aplicada: solucion.trim(), closed_at: new Date().toISOString() };
-    }
-    const { error } = await db.from('incidencias').update(cambios).eq('id', id);
-    if (error) return manejarError(error, 'No se pudo actualizar la incidencia');
-    await registrarAuditoria(accion === 'tomar' ? 'tomar_incidencia' : 'cerrar_incidencia', 'incidencias', id, cambios);
-    mostrarAlerta('Incidencia actualizada.', 'exito'); cargarIncidencias();
+    if (accion === 'tomar') await tomarParte(id);
+    else if (accion === 'cerrar') await abrirResolver(id); // mismo flujo que el panel: solución + reactivación (CU-12)
   });
 
   /* ----- Botón rápido «Reportar Avería» en la ficha de equipo -----
@@ -3035,6 +3087,202 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
     const b = e.target.closest('[data-reportar-averia]'); if (!b) return;
     Ismael.equipoPreseleccionado = b.dataset.reportarAveria;
     navigateTo(VISTA);
+  });
+
+  /* =====================================================================
+     HU-12 · Panel técnico: gestión de partes (CU-11) y reactivación (CU-12)
+     RF-26, RF-27 · RNF-05, RNF-08, RNF-14
+     ===================================================================== */
+  let partes = [], nombresPerfil = {}, ctxResolver = null, tokenCarga = 0;
+  const ETIQ_ESTADO = { abierta: 'Abierta', en_proceso: 'En proceso', cerrada: 'Cerrada' };
+
+  async function entrarPanel() {
+    if (!puedeBloquear()) return; // refuerzo de RNF-08 además del router
+    await Promise.all([cargarEquipos(), cargarPartes()]);
+    renderPartes();
+  }
+
+  async function cargarPartes() {
+    if (!App.user || !puedeBloquear()) return;
+    const token = ++tokenCarga, estado = $('#tec-filtro-estado').value;
+    let q = db.from('incidencias').select('*, equipos(codigo,nombre,estado)').order('created_at', { ascending: false }).limit(200);
+    if (estado) q = q.eq('estado', estado);
+    const { data, error } = await q;
+    if (token !== tokenCarga) return; // llegó una consulta más reciente
+    if (error) return manejarError(error, 'No se pudieron cargar los partes');
+    const ids = [...new Set(data.flatMap(i => [i.reportador_id, i.tecnico_id]).filter(Boolean))];
+    if (ids.length) {
+      const { data: ps } = await db.from('perfiles').select('id,nombre').in('id', ids);
+      (ps || []).forEach(p => { nombresPerfil[p.id] = p.nombre; });
+    }
+    if (token !== tokenCarga) return;
+    partes = data; renderPartes();
+  }
+  $('#tec-filtro-estado').addEventListener('change', cargarPartes);
+
+  const nombreDe = id => id ? (nombresPerfil[id] || `Usuario ${String(id).slice(0, 8)}`) : '—';
+
+  function renderPartes() {
+    const ul = $('#lista-partes');
+    $('#tec-total').textContent = `${partes.length} parte${partes.length === 1 ? '' : 's'}`;
+    if (!partes.length) { ul.innerHTML = '<li class="vacio">No hay partes con este filtro.</li>'; return; }
+    ul.innerHTML = partes.map(i => {
+      const estadoEq = Ismael.equipos.find(e => e.id === i.equipo_id)?.estado || i.equipos?.estado;
+      const bloqueado = estadoEq === ESTADO_BLOQUEADO;
+      let acciones = '';
+      if (i.estado === 'abierta') acciones += `<button type="button" class="btn mini" data-tec="tomar" data-id="${esc(i.id)}">Asignarme y poner en proceso</button>`;
+      if (i.estado === 'en_proceso') acciones += `<button type="button" class="btn mini" data-tec="resolver" data-id="${esc(i.id)}">Redactar solución y cerrar</button>`;
+      if (i.estado !== 'cerrada' && !bloqueado) acciones += `<button type="button" class="btn mini peligro" data-tec="bloquear" data-id="${esc(i.id)}" data-equipo="${esc(i.equipo_id)}">Bloquear Equipo</button>`;
+      if (i.estado === 'cerrada' && bloqueado) acciones += `<button type="button" class="btn mini sec" data-tec="reactivar" data-id="${esc(i.id)}" data-equipo="${esc(i.equipo_id)}">Reactivar equipo</button>`;
+      return `<li><span class="piloto ${i.estado === 'cerrada' ? 'ok' : 'warn'}">${esc(ETIQ_ESTADO[i.estado] || i.estado)}</span>
+        <div><strong>${esc(i.equipos?.codigo)} · ${esc(i.equipos?.nombre)}</strong>
+          <div class="inc-meta">
+            <span class="${i.es_grave ? 'badge-bloqueado' : 'badge-ocupado'}">${i.es_grave ? 'Grave' : 'Leve'}</span>
+            ${bloqueado ? '<span class="badge-bloqueado">Equipo bloqueado</span>' : ''}
+          </div>
+          <div class="sub">${esc(i.descripcion)}</div>
+          <div class="sub">Reportado por ${esc(nombreDe(i.reportador_id))} · ${esc(formatearFecha(i.created_at))}</div>
+          ${i.tecnico_id ? `<div class="sub">Técnico asignado: ${esc(nombreDe(i.tecnico_id))}</div>` : ''}
+          ${i.estado === 'cerrada' ? `<div class="tec-solucion"><strong>Cerrada ${esc(formatearFecha(i.closed_at))}.</strong> ${esc(i.solucion_aplicada || '')}</div>` : ''}
+        </div>
+        <div class="inc-item-acciones">${acciones}</div></li>`;
+    }).join('');
+  }
+
+  /** Refresca todas las vistas de Ismael tras un cambio. */
+  async function refrescarTodo() {
+    await cargarEquipos();
+    Ismael.rellenarEquipos();
+    if (App.vistaActual === VISTA_TEC) await cargarPartes();
+    await cargarIncidencias();
+  }
+
+  /** CU-11: asignarse el parte y pasarlo a 'en_proceso'. */
+  async function tomarParte(id) {
+    if (!puedeBloquear()) return;
+    const cambios = { estado: 'en_proceso', tecnico_id: App.user.id };
+    const { data, error } = await db.from('incidencias').update(cambios).eq('id', id).eq('estado', 'abierta').select('id');
+    if (error) return manejarError(error, 'No se pudo asignar el parte');
+    if (!data.length) { mostrarAlerta('Este parte ya no está abierto (otro técnico puede haberlo tomado).', 'aviso'); return refrescarTodo(); }
+    await registrarAuditoria('tomar_incidencia', 'incidencias', id, cambios);
+    mostrarAlerta('Parte asignado y en proceso.', 'exito');
+    await refrescarTodo();
+  }
+
+  /** ¿Quedan incidencias graves activas sobre el equipo (sin contar `excluirId`)? */
+  async function gravesActivas(equipoId, excluirId) {
+    let q = db.from('incidencias').select('id,descripcion').eq('equipo_id', equipoId).eq('es_grave', true).in('estado', ESTADOS_ACTIVOS);
+    if (excluirId) q = q.neq('id', excluirId);
+    const { data, error } = await q;
+    if (error) { manejarError(error, 'No se pudo comprobar si quedan incidencias graves'); return null; }
+    return data;
+  }
+
+  /** CU-12 / RF-27. Devuelve 'reactivado' | 'ya_activo' | 'pendientes' | 'denegado' | 'error'. */
+  async function reactivarEquipo(equipoId, incidenciaId, origen) {
+    const graves = await gravesActivas(equipoId, incidenciaId);
+    if (graves === null) return 'error';
+    if (graves.length) return 'pendientes';
+    const previo = Ismael.equipos.find(e => e.id === equipoId)?.estado || ESTADO_BLOQUEADO;
+    const { data, error } = await db.from('equipos').update({ estado: 'disponible' })
+      .eq('id', equipoId).eq('estado', ESTADO_BLOQUEADO).select('id');
+    if (error) { manejarError(error, 'No se pudo reactivar el equipo'); return 'error'; }
+    if (!data.length) {
+      const { data: eq } = await db.from('equipos').select('estado').eq('id', equipoId).maybeSingle();
+      return eq && eq.estado !== ESTADO_BLOQUEADO ? 'ya_activo' : 'denegado';
+    }
+    const local = Ismael.equipos.find(e => e.id === equipoId);
+    if (local) local.estado = 'disponible'; // feedback inmediato; Realtime lo propaga a catálogo y calendario (RNF-05)
+    await registrarAuditoria('reactivar_equipo', 'equipos', equipoId,
+      { incidencia_id: incidenciaId, origen, estado_anterior: previo, estado_nuevo: 'disponible' });
+    return 'reactivado';
+  }
+
+  function avisoReactivacion(r) {
+    if (r === 'reactivado') mostrarAlerta('Equipo reactivado: vuelve a admitir reservas.', 'exito');
+    else if (r === 'ya_activo') mostrarAlerta('El equipo ya no estaba bloqueado.', 'aviso');
+    else if (r === 'pendientes') mostrarAlerta('No se reactiva el equipo: quedan incidencias graves abiertas sobre él.', 'aviso', 8000);
+    else if (r === 'denegado') mostrarAlerta('No tienes permisos para reactivar este equipo.', 'error');
+  }
+
+  /** Abre el formulario de cierre. Datos siempre frescos desde el servidor. */
+  async function abrirResolver(id) {
+    if (!puedeBloquear()) return;
+    const { data: inc, error } = await db.from('incidencias').select('*, equipos(id,codigo,nombre,estado)').eq('id', id).maybeSingle();
+    if (error) return manejarError(error, 'No se pudo cargar el parte');
+    if (!inc || inc.estado === 'cerrada') { mostrarAlerta('Este parte ya está cerrado.', 'aviso'); return refrescarTodo(); }
+    if (inc.estado !== 'en_proceso') return mostrarAlerta('Asígnate el parte (en proceso) antes de cerrarlo.', 'aviso');
+
+    const bloqueado = inc.equipos?.estado === ESTADO_BLOQUEADO;
+    const otras = bloqueado ? await gravesActivas(inc.equipo_id, inc.id) : [];
+    if (otras === null) return;
+    ctxResolver = { id: inc.id, equipoId: inc.equipo_id, bloqueado };
+
+    $('#dlg-resolver-resumen').innerHTML = `<strong>${esc(inc.equipos?.codigo)} · ${esc(inc.equipos?.nombre)}</strong><br>${esc(inc.descripcion)}`;
+    $('#tec-solucion').value = '';
+    const bloque = $('#tec-bloque-reactivar');
+    if (!bloqueado) { bloque.hidden = true; bloque.innerHTML = ''; }
+    else if (otras.length) {
+      bloque.innerHTML = `<div class="inc-aviso" role="status"><p><strong>El equipo seguirá bloqueado:</strong> quedan ${otras.length} incidencia${otras.length > 1 ? 's' : ''} grave${otras.length > 1 ? 's' : ''} abierta${otras.length > 1 ? 's' : ''} sobre él.</p><ul>${
+        otras.map(o => `<li>${esc(o.descripcion.length > 100 ? o.descripcion.slice(0, 100) + '…' : o.descripcion)}</li>`).join('')}</ul></div>`;
+      bloque.hidden = false;
+    } else {
+      bloque.innerHTML = '<label class="tec-reactivar" for="tec-reactivar"><input type="checkbox" id="tec-reactivar"><span>¿El equipo está listo para volver a utilizarse? Reactivar equipo a estado Disponible</span></label>';
+      bloque.hidden = false;
+    }
+    $('#dlg-resolver').showModal();
+    $('#tec-solucion').focus();
+  }
+
+  $('#btn-resolver-cancelar').addEventListener('click', () => $('#dlg-resolver').close());
+  $('#dlg-resolver').addEventListener('close', () => { ctxResolver = null; });
+
+  /* CU-11 (cierre) + CU-12 (reactivación opcional) */
+  $('#form-resolver').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!ctxResolver || !puedeBloquear()) return;
+    const { id, equipoId, bloqueado } = ctxResolver;
+    const solucion = $('#tec-solucion').value.trim();
+    if (solucion.length < 10) return mostrarAlerta('Describe la solución con más detalle (mínimo 10 caracteres).', 'aviso');
+    const reactivar = bloqueado && !!$('#tec-reactivar')?.checked;
+    const btn = $('#btn-resolver-confirmar'); btn.disabled = true;
+    try {
+      const cambios = { estado: 'cerrada', solucion_aplicada: solucion, closed_at: new Date().toISOString() };
+      const { data, error } = await db.from('incidencias').update(cambios).eq('id', id).eq('estado', 'en_proceso').select('id');
+      if (error) return manejarError(error, 'No se pudo cerrar la incidencia');
+      if (!data.length) { mostrarAlerta('El parte ya no está en proceso; no se ha cerrado.', 'aviso'); $('#dlg-resolver').close(); return refrescarTodo(); }
+      await registrarAuditoria('cerrar_incidencia', 'incidencias', id, { ...cambios, equipo_id: equipoId, reactivacion_solicitada: reactivar });
+      $('#dlg-resolver').close();
+      mostrarAlerta('Incidencia cerrada.', 'exito');
+      if (reactivar) avisoReactivacion(await reactivarEquipo(equipoId, id, 'cierre_incidencia'));
+      else if (bloqueado) mostrarAlerta('El equipo sigue bloqueado. Puedes reactivarlo más tarde desde el panel.', 'aviso');
+      await refrescarTodo();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* Acciones sobre la lista del panel */
+  $('#lista-partes').addEventListener('click', async e => {
+    const b = e.target.closest('[data-tec]'); if (!b || !puedeBloquear()) return;
+    const accion = b.dataset.tec, id = b.dataset.id;
+    if (accion === 'tomar') { b.disabled = true; return tomarParte(id); }
+    if (accion === 'resolver') return abrirResolver(id);
+    if (accion === 'bloquear') {
+      if (!confirm('¿Bloquear este equipo? No admitirá nuevas reservas hasta su reactivación.')) return;
+      b.disabled = true;
+      const r = await bloquearEquipo(b.dataset.equipo, id, 'panel_tecnico');
+      if (r === 'bloqueado') mostrarAlerta('Equipo bloqueado: ya no admite nuevas reservas.', 'exito');
+      else if (r === 'ya_bloqueado') mostrarAlerta('El equipo ya estaba bloqueado.', 'aviso');
+      else if (r === 'denegado') mostrarAlerta('No tienes permisos para bloquear este equipo.', 'error');
+      return renderPartes();
+    }
+    if (accion === 'reactivar') {
+      if (!confirm('¿El equipo está listo para volver a utilizarse? Se reactivará a estado Disponible.')) return;
+      b.disabled = true;
+      avisoReactivacion(await reactivarEquipo(b.dataset.equipo, null, 'panel_tecnico'));
+      await refrescarTodo();
+    }
   });
 
   /* ----- Notificaciones ----- */
@@ -3066,10 +3314,6 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
 })();
 
 // Arranque (siempre al final)
-iniciarApp();
-</script>
-</body>
-</html>
 iniciarApp();
 </script>
 </body>
