@@ -300,6 +300,23 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 #view-admin-roles .yo{margin-left:.35rem;font-size:.78rem;font-weight:600;color:var(--accent-dark)}
 #view-admin-roles .table-cict tr.guardando{opacity:.6;pointer-events:none}
 
+/* HU-13 · Informes económicos de horas consumidas (RF-34, RNF-03, RNF-08, RI-12, CU-13) */
+#view-informes-economicos .inf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin:1.25rem 0}
+#view-informes-economicos .inf-kpi{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-lg);padding:.9rem 1rem;box-shadow:var(--shadow-sm)}
+#view-informes-economicos .inf-kpi.uco{border-left-color:var(--ok)}
+#view-informes-economicos .inf-kpi.ext{border-left-color:var(--warn)}
+#view-informes-economicos .inf-kpi-etq{font-size:.85rem;color:var(--text-soft);font-weight:500}
+#view-informes-economicos .inf-kpi-valor{font-size:1.75rem;font-weight:700;line-height:1.25;color:var(--uco-azul)}
+#view-informes-economicos .inf-kpi-sub{font-size:.8rem;color:var(--text-soft)}
+#view-informes-economicos .inf-reparto{display:flex;height:.8rem;margin:.25rem 0 .35rem;border-radius:999px;overflow:hidden;background:var(--line-soft)}
+#view-informes-economicos .inf-reparto span{display:block;height:100%}
+#view-informes-economicos .inf-reparto .uco{background:var(--ok)}
+#view-informes-economicos .inf-reparto .ext{background:var(--warn)}
+#view-informes-economicos .inf-leyenda{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.82rem;color:var(--text-soft);margin-bottom:1rem}
+#view-informes-economicos .table-cict td small{display:block;color:var(--text-soft)}
+#view-informes-economicos .table-cict tfoot td{font-weight:700;background:var(--accent-soft);border-top:2px solid var(--uco-azul)}
+#view-informes-economicos .inf-meta{font-size:.82rem}
+
 /* === CSS MODULO ADRI === */
 .filtros-panel{background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
 .filtros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.75rem;align-items:end}
@@ -454,6 +471,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-admin-solicitudes" data-sesion data-roles="administrador">Solicitudes Pendientes<span class="badge" id="badge-solicitudes" hidden>0</span></button>
     <button data-nav="view-admin-roles" data-sesion data-roles="administrador">Gestión de Roles</button>
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
+    <button data-nav="view-informes-economicos" data-sesion data-roles="responsable_economico">Informes Económicos</button>
     <span class="espacio"></span>
     <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
     <button data-nav="view-login" data-solo-anonimo-core>Iniciar sesión</button>
@@ -733,6 +751,67 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <div class="panel">
       <h1>Economía</h1>
       <div class="vacio">Módulo pendiente de desarrollo (Álvaro): tarifas, facturación y consumos por usuario/organización.</div>
+    </div>
+  </section>
+
+  <!-- HU-13 · Informes cuantitativos de horas consumidas (RF-34, RNF-03, RNF-08, RI-12, CU-13) -->
+  <section class="view" id="view-informes-economicos">
+    <div class="panel">
+      <h1 id="inf-titulo" tabindex="-1">Informes económicos</h1>
+      <p class="muted">Horas reales consumidas en reservas <strong>confirmadas</strong>. Se cuentan las sesiones que comienzan dentro del rango elegido, con la duración completa de cada reserva.</p>
+
+      <form id="form-informe" novalidate>
+        <div class="form-grid">
+          <div class="campo"><label for="inf-ini">Fecha inicio</label><input id="inf-ini" type="date" required></div>
+          <div class="campo"><label for="inf-fin">Fecha fin</label><input id="inf-fin" type="date" required></div>
+          <div class="campo"><label for="inf-lab">Laboratorio</label><select id="inf-lab"><option value="">Todos los laboratorios</option></select></div>
+          <div class="campo"><label for="inf-equipo">Equipo</label><select id="inf-equipo"><option value="">Todos los equipos</option></select></div>
+          <div class="campo">
+            <label for="inf-agrupar">Agrupar por</label>
+            <select id="inf-agrupar">
+              <option value="equipo">Equipo</option>
+              <option value="usuario">Usuario</option>
+              <option value="organizacion">Organización / Grupo de investigación / Empresa externa</option>
+              <option value="vinculacion">Tipo de vinculación (UCO vs. Externo)</option>
+            </select>
+          </div>
+        </div>
+        <div class="acciones">
+          <button class="btn-primary" type="submit" id="btn-generar-informe">Generar informe</button>
+          <button class="btn-secondary" type="button" id="btn-descargar-informe" disabled>Descargar Informe CSV</button>
+        </div>
+      </form>
+
+      <div id="inf-mensaje" class="mensaje-form error" role="alert" hidden></div>
+      <div id="inf-cargando" class="vacio" hidden>Generando informe…</div>
+      <div id="inf-vacio" class="vacio" hidden></div>
+
+      <div id="inf-resultados" hidden>
+        <div class="inf-kpis" aria-label="Indicadores clave del periodo">
+          <div class="inf-kpi"><div class="inf-kpi-etq">Total horas consumidas</div><div class="inf-kpi-valor" id="kpi-horas">0,00</div><div class="inf-kpi-sub" id="kpi-horas-sub"></div></div>
+          <div class="inf-kpi"><div class="inf-kpi-etq">Total reservas confirmadas</div><div class="inf-kpi-valor" id="kpi-reservas">0</div><div class="inf-kpi-sub" id="kpi-reservas-sub"></div></div>
+          <div class="inf-kpi uco"><div class="inf-kpi-etq">Horas UCO</div><div class="inf-kpi-valor" id="kpi-uco">0,00</div><div class="inf-kpi-sub" id="kpi-uco-sub"></div></div>
+          <div class="inf-kpi ext"><div class="inf-kpi-etq">Horas empresas externas</div><div class="inf-kpi-valor" id="kpi-ext">0,00</div><div class="inf-kpi-sub" id="kpi-ext-sub"></div></div>
+        </div>
+        <div class="inf-reparto" role="img" id="inf-reparto" aria-label="Reparto de horas entre uso interno UCO y externo"><span class="uco" id="rep-uco"></span><span class="ext" id="rep-ext"></span></div>
+        <div class="inf-leyenda"><span>■ <span style="color:var(--ok)">Uso interno UCO</span></span><span>■ <span style="color:var(--warn)">Uso externo</span></span></div>
+
+        <div class="table-responsive">
+          <table class="table-cict">
+            <caption class="sr-only">Horas consumidas agrupadas según el criterio seleccionado</caption>
+            <thead>
+              <tr>
+                <th scope="col" id="inf-th-grupo">Grupo</th>
+                <th scope="col" class="num">Sesiones</th><th scope="col" class="num">Horas</th><th scope="col" class="num">% del total</th>
+                <th scope="col" class="num">Horas UCO</th><th scope="col" class="num">Horas externas</th>
+              </tr>
+            </thead>
+            <tbody id="inf-tbody"></tbody>
+            <tfoot id="inf-tfoot"></tfoot>
+          </table>
+        </div>
+        <p class="muted inf-meta" id="inf-meta" aria-live="polite"></p>
+      </div>
     </div>
   </section>
 
@@ -1094,7 +1173,8 @@ const PERMISOS_POR_ROL = Object.freeze({
   'view-usuarios':              _roles('administrador'),
   'view-admin-solicitudes':     _roles('administrador'),
   'view-admin-roles':           _roles('administrador'),
-  'view-economia':              _roles('administrador', 'responsable_economico')
+  'view-economia':              _roles('administrador', 'responsable_economico'),
+  'view-informes-economicos':   _roles('responsable_economico')   // HU-13 (RNF-08): solo el responsable económico
 });
 
 /** ¿Tiene ese rol permiso sobre la vista según PERMISOS_POR_ROL? Rol desconocido o vista sin mapear => false. */
@@ -2010,6 +2090,276 @@ async function iniciarApp() {
   App.hooksLogout.push(() => {
     usuariosRoles = []; rolesPendientes.clear(); rolesEnCurso.clear();
     tbodyRoles.innerHTML = ''; $('#roles-filtro').value = ''; ocultarMensajeRoles();
+  });
+})();
+
+// === JS MODULO ALVARO · HU-13 INFORMES ECONÓMICOS ===
+// Informes cuantitativos de horas consumidas (RF-34, RNF-03, RNF-08, RI-12, CU-13). Dueño: Álvaro.
+(function moduloAlvaroInformes() {
+  const VISTA = 'view-informes-economicos';
+  const ROL_INFORMES = 'responsable_economico';
+  const OBJETIVO_MS = 2000;                                  // RNF-03
+  const TAM_PAGINA = 1000, MAX_PAGINAS = 100;                // PostgREST limita las respuestas: se pagina
+
+  registrarVista(VISTA, { roles: [ROL_INFORMES], requiereAprobada: true, onEnter: entrarInformes });
+
+  // RNF-08: además del router (navigateTo), cada acción de esta vista comprueba el rol por su cuenta.
+  const permitido = () => App.perfil?.rol === ROL_INFORMES && App.perfil?.estado_cuenta === 'aprobada';
+  function denegar() { mostrarAlerta('No tienes permisos para acceder a los informes económicos.', 'error'); navigateTo('view-inicio'); }
+
+  const fmtNum = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPct = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtInt = new Intl.NumberFormat('es-ES');
+  const horas = n => fmtNum.format(n);
+  const pct = (parte, total) => total > 0 ? fmtPct.format(parte / total * 100) + ' %' : '—';
+
+  const ETIQUETA_AGRUPACION = { equipo: 'Equipo', usuario: 'Usuario', organizacion: 'Organización / Grupo / Empresa', vinculacion: 'Tipo de vinculación' };
+
+  let equiposInf = [];          // catálogo para los filtros
+  let filasInf = [];            // reservas confirmadas del último criterio consultado (una fila por reserva)
+  let claveDatos = null;        // criterios (fechas + laboratorio + equipo) a los que corresponden filasInf
+  let metaInf = null;           // { desde, hasta, lab, equipo, limitado, ms }
+  let ultimoInforme = null;     // { grupos, totales, agrupacion } para el CSV
+  let turnoConsulta = 0;
+
+  const mostrarMensajeInf = (t, tipo = 'error') => { const m = $('#inf-mensaje'); m.textContent = t; m.className = 'mensaje-form ' + tipo; m.hidden = false; };
+  const ocultarMensajeInf = () => { $('#inf-mensaje').hidden = true; };
+  const fechaIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  /* ---------- Entrada a la vista ---------- */
+  async function entrarInformes() {
+    if (!permitido()) return denegar();
+    if (!$('#inf-ini').value || !$('#inf-fin').value) {                // por defecto: del día 1 del mes en curso a hoy
+      const hoy = new Date();
+      $('#inf-ini').value = fechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+      $('#inf-fin').value = fechaIso(hoy);
+    }
+    $('#inf-titulo').focus();
+    if (!equiposInf.length) await cargarEquiposInf();
+  }
+
+  async function cargarEquiposInf() {
+    const { data, error } = await db.from('equipos').select('id, codigo, nombre, laboratorio').order('codigo');
+    if (error) { console.error('Informes · equipos:', error); return mostrarMensajeInf('No se pudo cargar el listado de equipos: ' + error.message); }
+    equiposInf = data || [];
+    const labs = [...new Set(equiposInf.map(e => (e.laboratorio || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    $('#inf-lab').innerHTML = '<option value="">Todos los laboratorios</option>' + labs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+    rellenarEquiposInf();
+  }
+
+  function rellenarEquiposInf() {
+    const lab = $('#inf-lab').value, previo = $('#inf-equipo').value;
+    const lista = equiposInf.filter(e => !lab || (e.laboratorio || '').trim() === lab);
+    $('#inf-equipo').innerHTML = '<option value="">Todos los equipos</option>' +
+      lista.map(e => `<option value="${esc(e.id)}">${esc(e.codigo)} · ${esc(e.nombre)}</option>`).join('');
+    if (lista.some(e => String(e.id) === previo)) $('#inf-equipo').value = previo;
+  }
+
+  /* ---------- Criterios ---------- */
+  function leerCriterios() {
+    const ini = $('#inf-ini').value, fin = $('#inf-fin').value;
+    if (!ini || !fin) return { error: 'Indica la fecha de inicio y la fecha de fin del periodo.' };
+    if (fin < ini) return { error: 'La fecha de fin no puede ser anterior a la fecha de inicio.' };
+    return {
+      ini, fin,
+      desde: new Date(`${ini}T00:00:00`),            // hora local del navegador: día completo
+      hasta: new Date(`${fin}T23:59:59.999`),
+      lab: $('#inf-lab').value, equipoId: $('#inf-equipo').value
+    };
+  }
+  const claveCriterios = c => [c.ini, c.fin, c.lab, c.equipoId].join('|');
+
+  /* ---------- Consulta (RPC con respaldo directo) ---------- */
+  const normalizaRpc = r => ({
+    reserva_id: r.reserva_id, fecha_inicio: r.fecha_inicio, fecha_fin: r.fecha_fin,
+    equipo_id: r.equipo_id, equipo_codigo: r.equipo_codigo, equipo_nombre: r.equipo_nombre, laboratorio: r.laboratorio,
+    usuario_id: r.usuario_id, usuario_nombre: r.usuario_nombre, usuario_email: r.usuario_email,
+    organizacion: r.organizacion, vinculacion: r.vinculacion
+  });
+  const normalizaDirecta = r => ({
+    reserva_id: r.id, fecha_inicio: r.fecha_inicio, fecha_fin: r.fecha_fin,
+    equipo_id: r.equipo_id, equipo_codigo: r.equipos?.codigo, equipo_nombre: r.equipos?.nombre, laboratorio: r.equipos?.laboratorio,
+    usuario_id: r.usuario_id, usuario_nombre: r.perfiles?.nombre, usuario_email: r.perfiles?.email,
+    organizacion: r.perfiles?.organizacion, vinculacion: r.perfiles?.vinculacion
+  });
+  const funcionNoInstalada = e => e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(String(e.message || '')));
+
+  /** Devuelve { filas, limitado }. Primero la RPC informe_horas_consumidas (security definer, solo responsable_economico);
+   *  si aún no está instalada, consulta directa con joins, que RLS puede recortar (limitado = true). */
+  async function consultarReservas(c) {
+    const filas = [];
+    let limitado = false, usarRpc = true;
+    for (let p = 0; p < MAX_PAGINAS; p++) {
+      const desdeFila = p * TAM_PAGINA, hastaFila = desdeFila + TAM_PAGINA - 1;
+      let res;
+      if (usarRpc) {
+        res = await db.rpc('informe_horas_consumidas', {
+          p_desde: c.desde.toISOString(), p_hasta: c.hasta.toISOString(),
+          p_equipo: c.equipoId || null, p_laboratorio: c.lab || null
+        }).range(desdeFila, hastaFila);
+        if (res.error && p === 0 && funcionNoInstalada(res.error)) { usarRpc = false; limitado = true; p = -1; continue; }
+      } else {
+        let q = db.from('reservas')
+          .select('id, fecha_inicio, fecha_fin, equipo_id, usuario_id, equipos!inner(codigo, nombre, laboratorio), perfiles(nombre, email, organizacion, vinculacion)')
+          .eq('estado', 'confirmada')
+          .gte('fecha_inicio', c.desde.toISOString()).lte('fecha_inicio', c.hasta.toISOString())
+          .order('fecha_inicio', { ascending: true }).order('id', { ascending: true });
+        if (c.equipoId) q = q.eq('equipo_id', c.equipoId);
+        if (c.lab) q = q.eq('equipos.laboratorio', c.lab);
+        res = await q.range(desdeFila, hastaFila);
+      }
+      if (res.error) throw res.error;
+      const lote = res.data || [];
+      filas.push(...lote.map(usarRpc ? normalizaRpc : normalizaDirecta));
+      if (lote.length < TAM_PAGINA) break;
+    }
+    return { filas, limitado };
+  }
+
+  /* ---------- Cálculo de métricas (RF-34) ---------- */
+  const esUco = r => String(r.vinculacion ?? '').trim().toUpperCase() === 'UCO';
+  const horasReserva = r => {
+    const h = (new Date(r.fecha_fin) - new Date(r.fecha_inicio)) / 3600000;   // (fecha_fin - fecha_inicio) / 3600000
+    return Number.isFinite(h) && h > 0 ? h : 0;
+  };
+
+  const AGRUPADORES = {
+    equipo:       r => ({ clave: 'e:' + r.equipo_id, etiqueta: [r.equipo_codigo, r.equipo_nombre].filter(Boolean).join(' · ') || '(Equipo desconocido)', detalle: r.laboratorio || '' }),
+    usuario:      r => ({ clave: 'u:' + r.usuario_id, etiqueta: r.usuario_nombre || '(Usuario desconocido)', detalle: [r.usuario_email, r.organizacion].filter(Boolean).join(' · ') }),
+    organizacion: r => { const o = (r.organizacion || '').trim() || '(Sin organización)'; return { clave: 'o:' + o.toLowerCase(), etiqueta: o, detalle: '' }; },
+    vinculacion:  r => { const v = esUco(r) ? 'UCO' : 'Externo'; return { clave: 'v:' + v, etiqueta: v === 'UCO' ? 'UCO (uso interno)' : 'Externo (empresas y otras entidades)', detalle: '' }; }
+  };
+
+  function calcularInforme(filas, agrupacion) {
+    const mapa = new Map();
+    const totales = { sesiones: 0, horas: 0, horasUco: 0, horasExt: 0 };
+    for (const r of filas) {
+      const h = horasReserva(r), uco = esUco(r), g = AGRUPADORES[agrupacion](r);
+      let acc = mapa.get(g.clave);
+      if (!acc) mapa.set(g.clave, acc = { etiqueta: g.etiqueta, detalle: g.detalle, sesiones: 0, horas: 0, horasUco: 0, horasExt: 0 });
+      acc.sesiones++; acc.horas += h; uco ? (acc.horasUco += h) : (acc.horasExt += h);
+      totales.sesiones++; totales.horas += h; uco ? (totales.horasUco += h) : (totales.horasExt += h);
+    }
+    const grupos = [...mapa.values()].sort((a, b) => b.horas - a.horas || a.etiqueta.localeCompare(b.etiqueta, 'es'));
+    return { grupos, totales, agrupacion };
+  }
+
+  /* ---------- Pintado ---------- */
+  function renderInforme() {
+    const agrup = $('#inf-agrupar').value;
+    const inf = ultimoInforme = calcularInforme(filasInf, agrup);
+    const t = inf.totales;
+    $('#inf-th-grupo').textContent = ETIQUETA_AGRUPACION[agrup];
+    $('#kpi-horas').textContent = horas(t.horas);
+    $('#kpi-horas-sub').textContent = `${fmtInt.format(inf.grupos.length)} ${inf.grupos.length === 1 ? 'grupo' : 'grupos'} en la tabla`;
+    $('#kpi-reservas').textContent = fmtInt.format(t.sesiones);
+    $('#kpi-reservas-sub').textContent = t.sesiones ? `Media de ${horas(t.horas / t.sesiones)} h por sesión` : '';
+    $('#kpi-uco').textContent = horas(t.horasUco);
+    $('#kpi-uco-sub').textContent = pct(t.horasUco, t.horas) + ' del total';
+    $('#kpi-ext').textContent = horas(t.horasExt);
+    $('#kpi-ext-sub').textContent = pct(t.horasExt, t.horas) + ' del total';
+    const pUco = t.horas > 0 ? t.horasUco / t.horas * 100 : 0;
+    $('#rep-uco').style.width = pUco + '%'; $('#rep-ext').style.width = (t.horas > 0 ? 100 - pUco : 0) + '%';
+    $('#inf-reparto').setAttribute('aria-label', `Reparto de horas: ${pct(t.horasUco, t.horas)} UCO y ${pct(t.horasExt, t.horas)} externo`);
+
+    $('#inf-tbody').innerHTML = inf.grupos.map(g => `<tr>
+      <td><strong>${esc(g.etiqueta)}</strong>${g.detalle ? `<small>${esc(g.detalle)}</small>` : ''}</td>
+      <td class="num">${fmtInt.format(g.sesiones)}</td><td class="num">${horas(g.horas)}</td><td class="num">${pct(g.horas, t.horas)}</td>
+      <td class="num">${horas(g.horasUco)}</td><td class="num">${horas(g.horasExt)}</td></tr>`).join('');
+    $('#inf-tfoot').innerHTML = `<tr><td>Total</td><td class="num">${fmtInt.format(t.sesiones)}</td><td class="num">${horas(t.horas)}</td>
+      <td class="num">${t.horas > 0 ? pct(t.horas, t.horas) : '—'}</td><td class="num">${horas(t.horasUco)}</td><td class="num">${horas(t.horasExt)}</td></tr>`;
+    pintarMeta();
+  }
+
+  function pintarMeta() {
+    if (!metaInf) return;
+    const partes = [`Periodo ${metaInf.ini} a ${metaInf.fin}`, `generado en ${Math.round(metaInf.ms)} ms`];
+    if (metaInf.ms > OBJETIVO_MS) partes.push(`supera el objetivo de ${OBJETIVO_MS / 1000} s`);
+    $('#inf-meta').textContent = partes.join(' · ') + '.';
+  }
+
+  function mostrarEstado({ cargando = false, vacio = null, resultados = false }) {
+    $('#inf-cargando').hidden = !cargando;
+    $('#inf-vacio').hidden = vacio === null; if (vacio !== null) $('#inf-vacio').textContent = vacio;
+    $('#inf-resultados').hidden = !resultados;
+    $('#btn-descargar-informe').disabled = !resultados;
+  }
+
+  /* ---------- Generar informe ---------- */
+  async function generarInforme() {
+    if (!permitido()) return denegar();
+    ocultarMensajeInf();
+    const c = leerCriterios();
+    if (c.error) { mostrarEstado({}); return mostrarMensajeInf(c.error); }
+    const turno = ++turnoConsulta, btn = $('#btn-generar-informe');
+    btn.disabled = true; mostrarEstado({ cargando: true });
+    const t0 = performance.now();
+    try {
+      const { filas, limitado } = await consultarReservas(c);
+      if (turno !== turnoConsulta) return;                         // llegó otra consulta más reciente
+      filasInf = filas; claveDatos = claveCriterios(c);
+      metaInf = { ini: c.ini, fin: c.fin, lab: c.lab, equipoId: c.equipoId, limitado, ms: 0 };
+      if (limitado) mostrarMensajeInf('Aviso: la función informe_horas_consumidas no está instalada en Supabase, así que se han consultado las reservas directamente y las políticas RLS pueden ocultar las de otros usuarios (las cifras podrían quedar incompletas). Ejecuta hu13_informes_economicos.sql en el SQL Editor.', 'aviso');
+      if (!filas.length) {                                         // CU-13 · Extensión: sin registros
+        ultimoInforme = null;
+        metaInf.ms = performance.now() - t0;
+        return mostrarEstado({ vacio: `No hay reservas confirmadas entre el ${c.ini} y el ${c.fin}` + (c.equipoId || c.lab ? ' para el laboratorio o equipo seleccionado' : '') + '. Prueba a ampliar el rango de fechas o a quitar los filtros.' });
+      }
+      mostrarEstado({ resultados: true });
+      renderInforme();
+      metaInf.ms = performance.now() - t0; pintarMeta();
+      console.info(`[HU-13] Informe de ${filas.length} reservas generado en ${Math.round(metaInf.ms)} ms (objetivo < ${OBJETIVO_MS} ms)`);
+    } catch (err) {
+      if (turno !== turnoConsulta) return;
+      console.error('Informe económico:', err);
+      mostrarEstado({});
+      const m = String(err?.message || '');
+      mostrarMensajeInf(m.includes('NO_AUTORIZADO') || err?.code === '42501'
+        ? 'No tienes permisos para generar informes económicos.'
+        : 'No se pudo generar el informe: ' + (m || 'error desconocido'));
+    } finally {
+      if (turno === turnoConsulta) btn.disabled = false;
+    }
+  }
+
+  $('#form-informe').addEventListener('submit', e => { e.preventDefault(); generarInforme(); });
+  $('#inf-lab').addEventListener('change', rellenarEquiposInf);
+  // Cambiar la agrupación no necesita nueva consulta si los criterios no han cambiado; si cambiaron, se regenera.
+  $('#inf-agrupar').addEventListener('change', () => {
+    if (!permitido()) return denegar();
+    const c = leerCriterios();
+    if (!c.error && filasInf.length && claveCriterios(c) === claveDatos) renderInforme(); else if (!$('#inf-resultados').hidden || !$('#inf-vacio').hidden) generarInforme();
+  });
+
+  /* ---------- Exportación CSV ---------- */
+  const celdaTexto = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;                       // evita inyección de fórmulas al abrir en Excel
+    return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const celdaNum = n => fmtNum.format(n).replace(/\./g, '');       // 1234,50 (coma decimal, sin separador de millares)
+
+  function descargarCsv() {
+    if (!permitido()) return denegar();
+    if (!ultimoInforme) return mostrarMensajeInf('Genera primero un informe con datos para poder descargarlo.', 'aviso');
+    const { grupos, totales, agrupacion } = ultimoInforme;
+    const filas = [[ETIQUETA_AGRUPACION[agrupacion], 'Detalle', 'Sesiones', 'Horas', '% del total', 'Horas UCO', 'Horas externas']];
+    grupos.forEach(g => filas.push([g.etiqueta, g.detalle, g.sesiones, celdaNum(g.horas), totales.horas > 0 ? celdaNum(g.horas / totales.horas * 100) : '0,00', celdaNum(g.horasUco), celdaNum(g.horasExt)]));
+    filas.push(['TOTAL', '', totales.sesiones, celdaNum(totales.horas), totales.horas > 0 ? '100,00' : '0,00', celdaNum(totales.horasUco), celdaNum(totales.horasExt)]);
+    const csv = filas.map((f, i) => f.map((v, j) => (i === 0 || j <= 1) ? celdaTexto(v) : String(v)).join(';')).join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });   // BOM: Excel respeta los acentos
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `informe_horas_${agrupacion}_${metaInf?.ini || ''}_${metaInf?.fin || ''}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    mostrarAlerta('Informe CSV descargado.', 'exito', 3000);
+  }
+  $('#btn-descargar-informe').addEventListener('click', descargarCsv);
+
+  ACCESOS_INICIO.push({ vista: VISTA, titulo: 'Informes económicos', txt: 'Horas consumidas por equipo, usuario u organización.' });
+  App.hooksLogout.push(() => {
+    turnoConsulta++; equiposInf = []; filasInf = []; claveDatos = null; metaInf = null; ultimoInforme = null;
+    $('#inf-tbody').innerHTML = ''; $('#inf-tfoot').innerHTML = ''; ocultarMensajeInf(); mostrarEstado({});
   });
 })();
 
