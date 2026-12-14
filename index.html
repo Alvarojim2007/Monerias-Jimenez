@@ -287,6 +287,19 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 }
 #view-admin-solicitudes .table-cict td:nth-child(2){min-width:10.5rem}
 
+/* HU-04 · Gestión de roles y permisos (RF-05, RNF-08, RNF-14, CU-04) */
+#view-admin-roles .roles-filtro{max-width:22rem;margin:.75rem 0 .5rem}
+#view-admin-roles .table-cict th,#view-admin-roles .table-cict td{padding:.6rem .65rem}
+#view-admin-roles .table-cict thead th{white-space:normal;line-height:1.25}
+#view-admin-roles .table-cict td{overflow-wrap:anywhere;vertical-align:middle}
+#view-admin-roles .table-cict td select{width:100%;min-width:12rem}
+#view-admin-roles .table-cict .col-acciones{position:sticky;right:0;white-space:nowrap;background:var(--surface);box-shadow:-8px 0 8px -6px rgba(15,23,42,.25)}
+#view-admin-roles .table-cict tbody tr:nth-child(even) .col-acciones{background:var(--bg)}
+#view-admin-roles .table-cict tbody tr:hover .col-acciones{background:var(--accent-soft)}
+#view-admin-roles .table-cict thead .col-acciones{background:var(--uco-azul)}
+#view-admin-roles .yo{margin-left:.35rem;font-size:.78rem;font-weight:600;color:var(--accent-dark)}
+#view-admin-roles .table-cict tr.guardando{opacity:.6;pointer-events:none}
+
 /* === CSS MODULO ADRI === */
 .filtros-panel{background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
 .filtros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.75rem;align-items:end}
@@ -439,6 +452,7 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-notificaciones" data-sesion>Avisos<span class="badge" id="badge-notif" hidden>0</span></button>
     <button data-nav="view-usuarios" data-sesion data-roles="administrador">Usuarios</button>
     <button data-nav="view-admin-solicitudes" data-sesion data-roles="administrador">Solicitudes Pendientes<span class="badge" id="badge-solicitudes" hidden>0</span></button>
+    <button data-nav="view-admin-roles" data-sesion data-roles="administrador">Gestión de Roles</button>
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
     <span class="espacio"></span>
     <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
@@ -681,6 +695,38 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
         </div>
       </div>
     </dialog>
+  </section>
+
+  <!-- HU-04 · Gestión de roles y permisos de acceso (RF-05, RNF-08, RNF-14, RI-01, CU-04) -->
+  <section class="view" id="view-admin-roles">
+    <div class="panel">
+      <div class="cabecera">
+        <h1 id="roles-titulo" tabindex="-1">Gestión de roles</h1>
+        <button class="btn-secondary" id="btn-recargar-roles" type="button">Actualizar</button>
+      </div>
+      <p class="muted">Asigna a cada usuario con cuenta aprobada uno de los cuatro roles oficiales. Cada cambio queda registrado en la auditoría (quién, a quién, rol anterior y rol nuevo).</p>
+      <div id="roles-mensaje" class="mensaje-form error" role="alert" hidden></div>
+      <div class="campo roles-filtro">
+        <label for="roles-filtro">Buscar usuario</label>
+        <input id="roles-filtro" type="search" maxlength="80" placeholder="Nombre, correo o NIF" autocomplete="off">
+      </div>
+      <p id="roles-resumen" class="muted" aria-live="polite"></p>
+      <div id="roles-cargando" class="vacio" hidden>Cargando usuarios…</div>
+      <div id="roles-vacio" class="vacio" hidden>No hay usuarios que mostrar.</div>
+      <div class="table-responsive" id="roles-tabla-wrap" hidden>
+        <table class="table-cict">
+          <caption class="sr-only">Usuarios con cuenta aprobada y su rol actual</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">NIF / ID</th><th scope="col">Vinculación</th>
+              <th scope="col">Organización</th><th scope="col">Rol actual</th><th scope="col">Nuevo rol</th>
+              <th scope="col" class="col-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="roles-tbody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="view-economia">
@@ -1027,7 +1073,61 @@ function cancelarSuscripciones() { Object.keys(App.canales).forEach(cancelarSusc
 /** Cada módulo registra sus vistas: registrarVista('view-x', { roles:[...], requiereAprobada:true, publica:false, onEnter(){} }) */
 function registrarVista(id, opciones = {}) { App.vistas[id] = opciones; }
 
+/* ---------- RBAC · Mapa de permisos por rol (HU-04 · RNF-08) ---------- */
+/** Fuente única de verdad de "qué rol entra en qué vista". Política: DENEGAR POR DEFECTO.
+ *  Una vista que no figure aquí es inaccesible para cualquier usuario con sesión (hay que darla de alta explícitamente).
+ *  Las vistas públicas para visitantes anónimos se siguen declarando con registrarVista(..., { publica: true }). */
+const ROLES_OFICIALES = Object.freeze(['investigador', 'tecnico', 'administrador', 'responsable_economico']);
+const _roles = (...r) => Object.freeze(r);
+const PERMISOS_POR_ROL = Object.freeze({
+  'view-inicio':                _roles(...ROLES_OFICIALES),
+  'view-login':                 _roles(...ROLES_OFICIALES),
+  'view-registro':              _roles(...ROLES_OFICIALES),
+  'view-perfil':                _roles(...ROLES_OFICIALES),
+  'view-catalogo':              _roles(...ROLES_OFICIALES),
+  'view-ficha-equipo':          _roles(...ROLES_OFICIALES),
+  'view-disponibilidad-equipo': _roles(...ROLES_OFICIALES),
+  'view-reservas':              _roles(...ROLES_OFICIALES),
+  'view-reportar-incidencia':   _roles(...ROLES_OFICIALES),
+  'view-notificaciones':        _roles(...ROLES_OFICIALES),
+  'view-panel-tecnico':         _roles('tecnico', 'administrador'),
+  'view-usuarios':              _roles('administrador'),
+  'view-admin-solicitudes':     _roles('administrador'),
+  'view-admin-roles':           _roles('administrador'),
+  'view-economia':              _roles('administrador', 'responsable_economico')
+});
+
+/** ¿Tiene ese rol permiso sobre la vista según PERMISOS_POR_ROL? Rol desconocido o vista sin mapear => false. */
+function rolTienePermiso(viewId, rol = App.perfil?.rol) {
+  if (!ROLES_OFICIALES.includes(rol)) return false;
+  const permitidos = Object.prototype.hasOwnProperty.call(PERMISOS_POR_ROL, viewId) ? PERMISOS_POR_ROL[viewId] : null;
+  return Array.isArray(permitidos) && permitidos.includes(rol);
+}
+
+/** Vista restringida = no abierta a los cuatro roles. Solo estas se revalidan contra el servidor. */
+const esVistaRestringida = viewId => (PERMISOS_POR_ROL[viewId]?.length ?? 0) < ROLES_OFICIALES.length;
+
+/** Defensa frente a manipulación desde la consola (p. ej. App.perfil.rol = 'administrador'): relee rol y estado
+ *  reales de la fila propia en Supabase (RLS solo la deja leer) y, si difieren, corrige el estado local y expulsa. */
+let _verificacionRol = 0;
+async function verificarRolEnServidor(viewId) {
+  const turno = ++_verificacionRol;
+  try {
+    const { data, error } = await db.from('perfiles').select('rol, estado_cuenta').eq('id', App.user.id).single();
+    if (error || !data || turno !== _verificacionRol || !App.user) return;
+    if (data.rol !== App.perfil?.rol || data.estado_cuenta !== App.perfil?.estado_cuenta) {
+      App.perfil = { ...App.perfil, rol: data.rol, estado_cuenta: data.estado_cuenta };
+      actualizarNavbar(); renderInicio();
+    }
+    if (App.vistaActual === viewId && !puedeAcceder(viewId)) {
+      mostrarAlerta('Tu rol actual no permite acceder a esta sección.', 'error');
+      navigateTo('view-inicio');
+    }
+  } catch (err) { console.warn('No se pudo revalidar el rol en el servidor:', err); }
+}
+
 function navigateTo(viewId) {
+  viewId = typeof viewId === 'string' ? viewId : '';
   const el = document.getElementById(viewId);
   if (!el || !el.classList.contains('view')) { mostrarAlerta('Vista no encontrada: ' + viewId, 'error'); return; }
   const cfg = App.vistas[viewId] || {};
@@ -1038,9 +1138,12 @@ function navigateTo(viewId) {
     mostrarAlerta('Tu cuenta aún no está aprobada por un administrador.', 'aviso');
     return navigateTo('view-inicio');
   }
+  // RNF-08: mismo veredicto para el clic del menú, el hash de la URL y las llamadas por consola.
   if (App.user && !puedeAcceder(viewId)) {
+    console.warn(`[RBAC] Acceso denegado a "${viewId}" para el rol "${App.perfil?.rol ?? 'desconocido'}".`);
     mostrarAlerta('No tienes permisos para acceder a esta sección.', 'error');
-    return navigateTo('view-inicio');
+    if (location.hash.slice(1) === viewId) history.replaceState(null, '', '#' + (App.vistaActual || 'view-inicio'));
+    return navigateTo(App.vistaActual && App.vistaActual !== viewId && puedeAcceder(App.vistaActual) ? App.vistaActual : 'view-inicio');
   }
 
   $$('.view').forEach(v => v.classList.toggle('activa', v === el));
@@ -1049,6 +1152,7 @@ function navigateTo(viewId) {
   if (location.hash.slice(1) !== viewId) location.hash = viewId;
   window.scrollTo(0, 0);
   if (typeof cfg.onEnter === 'function') cfg.onEnter();
+  if (App.user && esVistaRestringida(viewId)) verificarRolEnServidor(viewId);
 }
 
 window.addEventListener('hashchange', () => {
@@ -1061,7 +1165,9 @@ function puedeAcceder(viewId) {
   const cfg = App.vistas[viewId] || {};
   if (!App.user) return !!cfg.publica;
   if (cfg.requiereAprobada && App.perfil?.estado_cuenta !== 'aprobada') return false;
-  if (cfg.roles && !cfg.roles.includes(App.perfil?.rol)) return false;
+  // HU-04: PERMISOS_POR_ROL manda (denegar por defecto). Única excepción: el inicio, para no entrar en bucle si el perfil no cargó.
+  if (!rolTienePermiso(viewId)) return viewId === 'view-inicio';
+  if (cfg.roles && !cfg.roles.includes(App.perfil?.rol)) return false;   // restricción adicional declarada por el módulo
   return true;
 }
 
@@ -1172,6 +1278,7 @@ async function iniciarApp() {
   registrarVista('view-perfil', { onEnter: renderPerfil });
   registrarVista('view-usuarios', { roles: ['administrador'], onEnter: cargarUsuarios });
   registrarVista('view-admin-solicitudes', { roles: ['administrador'], requiereAprobada: true, onEnter: cargarSolicitudes });
+  registrarVista('view-admin-roles', { roles: ['administrador'], requiereAprobada: true, onEnter: cargarRoles });   // HU-04
   registrarVista('view-economia', { roles: ['administrador', 'responsable_economico'], requiereAprobada: true });
   registrarVista('view-registro', { publica: true, onEnter: entrarRegistro });
 
@@ -1540,7 +1647,6 @@ async function iniciarApp() {
     if (!data.length) { ul.innerHTML = '<li class="vacio">No hay usuarios.</li>'; return; }
     ul.innerHTML = data.map(u => {
       const clase = u.estado_cuenta === 'aprobada' ? 'ok' : u.estado_cuenta === 'pendiente' ? 'warn' : 'err';
-      const roles = Object.keys(ETIQUETA_ROL).map(r => `<option value="${r}" ${r === u.rol ? 'selected' : ''}>${ETIQUETA_ROL[r]}</option>`).join('');
       // HU-02: una solicitud pendiente se valida en "Solicitudes Pendientes" (queda auditada como APROBAR/RECHAZAR_REGISTRO).
       const botonesEstado = u.estado_cuenta === 'pendiente'
         ? `<button class="btn mini" type="button" data-nav="view-admin-solicitudes">Revisar solicitud</button>`
@@ -1550,7 +1656,8 @@ async function iniciarApp() {
         <span class="piloto ${clase}">${esc(u.estado_cuenta)}</span>
         <div><strong>${esc(u.nombre)}</strong> <span class="sub">${esc(u.email)} · ${esc(u.vinculacion)} · ${esc(u.organizacion)}</span></div>
         <div class="acciones" style="margin:0">
-          <select data-accion="rol" aria-label="Rol de ${esc(u.nombre)}">${roles}</select>
+          <span class="sub">${esc(ETIQUETA_ROL[u.rol] || u.rol)}</span>
+          <button class="btn mini sec" type="button" data-nav="view-admin-roles">Gestionar rol</button>
           ${botonesEstado}
         </div></li>`;
     }).join('');
@@ -1564,13 +1671,7 @@ async function iniciarApp() {
     if (error) return manejarError(error, 'No se pudo actualizar la cuenta');
     mostrarAlerta('Cuenta actualizada.', 'exito'); cargarUsuarios();
   });
-  $('#lista-usuarios').addEventListener('change', async e => {
-    const s = e.target.closest('select[data-accion="rol"]'); if (!s) return;
-    const id = s.closest('li').dataset.id;
-    const { error } = await db.from('perfiles').update({ rol: s.value }).eq('id', id);
-    if (error) { manejarError(error, 'No se pudo cambiar el rol'); return cargarUsuarios(); }
-    mostrarAlerta('Rol actualizado.', 'exito');
-  });
+  // HU-04: el cambio de rol ya no se hace aquí (sin auditoría); se gestiona en #view-admin-roles.
 
   /* ===================== HU-02 · Validación y autorización de solicitudes (CU-02) ===================== */
 
@@ -1771,6 +1872,145 @@ async function iniciarApp() {
     if (dlgSol.open) cerrarDialogoSolicitud();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && esAdmin()) refrescarSolicitudes(); });
+
+  /* ===================== HU-04 · Gestión de roles y permisos de acceso (CU-04) ===================== */
+
+  const tbodyRoles = $('#roles-tbody');
+  let usuariosRoles = [];                 // perfiles con estado_cuenta = 'aprobada'
+  const rolesPendientes = new Map();      // id -> rol elegido en el desplegable pero aún sin guardar
+  const rolesEnCurso = new Set();         // ids con un guardado en marcha (evita dobles envíos)
+
+  const adminsActivos = () => usuariosRoles.filter(u => u.rol === 'administrador').length;
+  function mostrarMensajeRoles(texto, tipo = 'error') { const m = $('#roles-mensaje'); m.textContent = texto; m.className = 'mensaje-form ' + tipo; m.hidden = false; }
+  const ocultarMensajeRoles = () => { $('#roles-mensaje').hidden = true; };
+
+  function renderRoles() {
+    const q = $('#roles-filtro').value.trim().toLowerCase();
+    const filas = usuariosRoles.filter(u => !q || [u.nombre, u.email, u.nif].some(v => String(v ?? '').toLowerCase().includes(q)));
+    $('#roles-cargando').hidden = true;
+    $('#roles-vacio').hidden = filas.length > 0;
+    $('#roles-tabla-wrap').hidden = filas.length === 0;
+    $('#roles-resumen').textContent = usuariosRoles.length
+      ? `${filas.length} de ${usuariosRoles.length} ${plural(usuariosRoles.length, 'usuario aprobado', 'usuarios aprobados')} · ${adminsActivos()} ${plural(adminsActivos(), 'administrador activo', 'administradores activos')}.`
+      : '';
+    tbodyRoles.innerHTML = filas.map(u => {
+      const elegido = rolesPendientes.get(u.id) ?? u.rol;
+      const opciones = ROLES_OFICIALES.map(r => `<option value="${r}" ${r === elegido ? 'selected' : ''}>${esc(ETIQUETA_ROL[r])}</option>`).join('');
+      const yo = u.id === App.user?.id;
+      return `<tr data-id="${esc(u.id)}">
+        <td><strong>${esc(u.nombre)}</strong>${yo ? '<span class="yo">(tú)</span>' : ''}</td>
+        <td>${esc(u.email)}</td>
+        <td>${esc(u.nif)}</td>
+        <td>${u.vinculacion ? `<span class="${u.vinculacion === 'UCO' ? 'badge-uco' : 'badge-externo'}">${esc(u.vinculacion)}</span>` : '—'}</td>
+        <td>${esc(u.organizacion)}</td>
+        <td><span class="piloto ok">${esc(ETIQUETA_ROL[u.rol] || u.rol)}</span></td>
+        <td><select data-rol-select aria-label="Nuevo rol de ${esc(u.nombre)}">${opciones}</select></td>
+        <td class="col-acciones"><button type="button" class="btn-primary btn-sm" data-accion="actualizar-rol" ${elegido === u.rol ? 'disabled' : ''} aria-label="Actualizar el rol de ${esc(u.nombre)}">Actualizar Rol</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  /** Lista solo cuentas aprobadas (RI-01). RLS garantiza además que únicamente un administrador puede leerlas todas. */
+  async function cargarRoles() {
+    if (!esAdmin()) return;
+    ocultarMensajeRoles();
+    $('#roles-cargando').hidden = false; $('#roles-vacio').hidden = true; $('#roles-tabla-wrap').hidden = true;
+    const { data, error } = await db.from('perfiles')
+      .select('id, nombre, email, nif, vinculacion, organizacion, rol')
+      .eq('estado_cuenta', 'aprobada')
+      .order('nombre', { ascending: true });
+    if (error) {
+      console.error('Gestión de roles:', error);
+      $('#roles-cargando').hidden = true;
+      return mostrarMensajeRoles('No se pudieron cargar los usuarios: ' + error.message);
+    }
+    usuariosRoles = data;
+    rolesPendientes.clear();
+    renderRoles();
+  }
+
+  function gestionarErrorRol(error, u) {
+    console.error('cambiar_rol_usuario:', error);
+    const m = String(error?.message || ''), code = error?.code || '';
+    if (code === 'PGRST202' || code === '42883' || /could not find the function/i.test(m)) {
+      mostrarMensajeRoles('Falta instalar en Supabase la función cambiar_rol_usuario. Ejecuta el script rbac_policies.sql en el SQL Editor y vuelve a intentarlo.');
+    } else if (m.includes('ULTIMO_ADMINISTRADOR')) {
+      mostrarMensajeRoles(`No se puede quitar el rol de administrador a ${u.nombre}: es el único administrador activo del sistema. Asigna antes ese rol a otra persona.`);
+    } else if (m.includes('NO_AUTORIZADO') || code === '42501') {
+      mostrarMensajeRoles('No tienes permisos de administrador para cambiar roles.');
+    } else if (m.includes('USUARIO_NO_ENCONTRADO')) {
+      mostrarMensajeRoles('El usuario ya no existe. Se recarga la lista.'); cargarRoles();
+    } else if (m.includes('CUENTA_NO_APROBADA')) {
+      mostrarMensajeRoles('Solo se puede cambiar el rol de cuentas aprobadas. Se recarga la lista.'); cargarRoles();
+    } else if (m.includes('ROL_SIN_CAMBIOS')) {
+      mostrarMensajeRoles('Ese usuario ya tiene el rol seleccionado. Se recarga la lista.', 'aviso'); cargarRoles();
+    } else if (m.includes('ROL_INVALIDO')) {
+      mostrarMensajeRoles('El rol seleccionado no es uno de los cuatro roles oficiales.');
+    } else if (error?.name === 'AuthRetryableFetchError' || /failed to fetch|network/i.test(m)) {
+      mostrarMensajeRoles('No hay conexión con el servidor. El rol no se ha modificado; inténtalo de nuevo.');
+    } else {
+      mostrarMensajeRoles('No se pudo cambiar el rol: ' + (m || 'error desconocido') + '. El rol no se ha modificado.');
+    }
+  }
+
+  /** Cambia el rol y registra MODIFICAR_ROL en auditoria en una única transacción del servidor (RPC cambiar_rol_usuario). */
+  async function actualizarRol(id) {
+    if (!esAdmin()) return mostrarAlerta('No tienes permisos para cambiar roles.', 'error');
+    if (rolesEnCurso.has(id)) return;
+    const u = usuariosRoles.find(x => x.id === id); if (!u) return;
+    const nuevo = rolesPendientes.get(id) ?? u.rol;
+    ocultarMensajeRoles();
+    if (!ROLES_OFICIALES.includes(nuevo)) return mostrarMensajeRoles('El rol seleccionado no es uno de los cuatro roles oficiales.');
+    if (nuevo === u.rol) return;
+
+    const esYo = id === App.user.id;
+    const pierdeAdmin = u.rol === 'administrador' && nuevo !== 'administrador';
+    // RI-01 / CU-04: un administrador no puede quitarse su propio rol si es el único activo (el servidor lo vuelve a comprobar).
+    if (esYo && pierdeAdmin && adminsActivos() <= 1) {
+      rolesPendientes.delete(id); renderRoles();
+      return mostrarMensajeRoles('No puedes quitarte tu propio rol de administrador: eres el único administrador activo del sistema. Asigna antes ese rol a otra persona.');
+    }
+    if (esYo && pierdeAdmin && !window.confirm('Vas a quitarte tu propio rol de administrador y perderás el acceso a esta sección de inmediato. ¿Continuar?')) return;
+
+    rolesEnCurso.add(id);
+    const fila = tbodyRoles.querySelector(`tr[data-id="${CSS.escape(id)}"]`); fila?.classList.add('guardando');
+    const anterior = u.rol;
+    try {
+      const { error } = await db.rpc('cambiar_rol_usuario', { p_perfil_id: id, p_nuevo_rol: nuevo });
+      if (error) { rolesPendientes.delete(id); renderRoles(); return gestionarErrorRol(error, u); }
+      u.rol = nuevo; rolesPendientes.delete(id);
+      mostrarAlerta(`Rol de ${u.nombre}: ${ETIQUETA_ROL[anterior] || anterior} → ${ETIQUETA_ROL[nuevo]}.`, 'exito');
+      renderRoles();
+      if (esYo) {                       // el cambio afecta a mi propia sesión: refrescar perfil, menú y vista
+        await cargarPerfil(); actualizarNavbar(); renderInicio();
+        if (!puedeAcceder('view-admin-roles')) navigateTo('view-inicio');
+      }
+    } catch (err) {
+      rolesPendientes.delete(id); renderRoles(); gestionarErrorRol(err, u);
+    } finally {
+      rolesEnCurso.delete(id);
+    }
+  }
+
+  tbodyRoles.addEventListener('change', e => {
+    const s = e.target.closest('select[data-rol-select]'); if (!s) return;
+    const tr = s.closest('tr'), u = usuariosRoles.find(x => x.id === tr.dataset.id); if (!u) return;
+    if (!ROLES_OFICIALES.includes(s.value)) { s.value = u.rol; return; }
+    if (s.value === u.rol) rolesPendientes.delete(u.id); else rolesPendientes.set(u.id, s.value);
+    tr.querySelector('button[data-accion="actualizar-rol"]').disabled = s.value === u.rol;
+  });
+  tbodyRoles.addEventListener('click', e => {
+    const b = e.target.closest('button[data-accion="actualizar-rol"]');
+    if (b && !b.disabled) actualizarRol(b.closest('tr').dataset.id);
+  });
+  $('#btn-recargar-roles').addEventListener('click', cargarRoles);
+  $('#roles-filtro').addEventListener('input', renderRoles);
+
+  ACCESOS_INICIO.push({ vista: 'view-admin-roles', titulo: 'Gestión de roles', txt: 'Asigna roles y controla los permisos de acceso.' });
+  App.hooksLogout.push(() => {
+    usuariosRoles = []; rolesPendientes.clear(); rolesEnCurso.clear();
+    tbodyRoles.innerHTML = ''; $('#roles-filtro').value = ''; ocultarMensajeRoles();
+  });
 })();
 
 // === JS MODULO ADRI ===
