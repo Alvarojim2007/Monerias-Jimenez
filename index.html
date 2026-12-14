@@ -317,6 +317,24 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 #view-informes-economicos .table-cict tfoot td{font-weight:700;background:var(--accent-soft);border-top:2px solid var(--uco-azul)}
 #view-informes-economicos .inf-meta{font-size:.82rem}
 
+/* Visor de auditoría (RNF-14) y portal RGPD (RNF-12) */
+#view-admin-auditoria .aud-sello{display:flex;gap:.75rem;align-items:flex-start;margin:.75rem 0 1rem;padding:.75rem 1rem;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:var(--r-lg);background:var(--surface)}
+#view-admin-auditoria .aud-sello strong{display:block;color:var(--uco-azul)}
+#view-admin-auditoria .aud-sello span{font-size:.85rem;color:var(--text-soft)}
+#view-admin-auditoria .table-cict td{vertical-align:top;overflow-wrap:anywhere}
+#view-admin-auditoria .table-cict td small{display:block;color:var(--text-soft)}
+#view-admin-auditoria .table-cict code{font-size:.82rem;background:var(--accent-soft);padding:.1rem .4rem;border-radius:4px;white-space:nowrap}
+#view-admin-auditoria .aud-det{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:.15rem .75rem;font-size:.82rem}
+#view-admin-auditoria .aud-det dt{color:var(--text-soft);font-weight:600}
+#view-admin-auditoria .aud-det dd{margin:0}
+#view-admin-auditoria .aud-pie{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1rem}
+#view-mi-perfil .rgpd-datos{margin:0;display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:0}
+#view-mi-perfil .rgpd-datos dt,#view-mi-perfil .rgpd-datos dd{margin:0;padding:.5rem 0;border-bottom:1px solid var(--line)}
+#view-mi-perfil .rgpd-datos dt{font-weight:600;color:var(--text-soft);padding-right:1rem}
+#view-mi-perfil .rgpd-derechos{margin:1.25rem 0 0;padding:.9rem 1rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-lg);background:var(--surface)}
+#view-mi-perfil .rgpd-derechos p{margin:.25rem 0}
+@media (max-width:560px){#view-mi-perfil .rgpd-datos{grid-template-columns:1fr}#view-mi-perfil .rgpd-datos dt{border-bottom:0;padding-bottom:0}}
+
 /* === CSS MODULO ADRI === */
 .filtros-panel{background:var(--bone);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem;margin-bottom:1rem}
 .filtros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.75rem;align-items:end}
@@ -472,10 +490,12 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
     <button data-nav="view-admin-roles" data-sesion data-roles="administrador">Gestión de Roles</button>
     <button data-nav="view-economia" data-sesion data-roles="administrador,responsable_economico">Economía</button>
     <button data-nav="view-informes-economicos" data-sesion data-roles="responsable_economico">Informes Económicos</button>
+    <button data-nav="view-admin-auditoria" data-sesion data-roles="administrador">Auditoría</button>
     <span class="espacio"></span>
     <button data-nav="view-registro" data-solo-anonimo hidden>Registrarse</button>
     <button data-nav="view-login" data-solo-anonimo-core>Iniciar sesión</button>
     <button data-nav="view-perfil" data-sesion>Mi perfil</button>
+    <button data-nav="view-mi-perfil" data-sesion>Mi Perfil / RGPD</button>
     <button id="btn-logout" data-sesion>Cerrar sesión</button>
   </div>
 </nav>
@@ -811,6 +831,67 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
           </table>
         </div>
         <p class="muted inf-meta" id="inf-meta" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Visor de auditoría inalterable (RNF-14) -->
+  <section class="view" id="view-admin-auditoria">
+    <div class="panel">
+      <div class="cabecera">
+        <h1 id="aud-titulo" tabindex="-1">Auditoría</h1>
+        <button class="btn-secondary" id="btn-recargar-auditoria" type="button">Actualizar</button>
+      </div>
+      <div class="aud-sello" role="note">
+        <span aria-hidden="true">🔒</span>
+        <div><strong>Registro inalterable · RNF-14</strong>
+        <span>Vista de solo lectura: no existe ninguna opción para editar o borrar registros y la base de datos rechaza UPDATE y DELETE sobre la tabla auditoria.</span></div>
+      </div>
+
+      <form id="form-auditoria" novalidate>
+        <div class="form-grid">
+          <div class="campo"><label for="aud-tabla">Tabla afectada</label>
+            <select id="aud-tabla"><option value="">Todas</option><option value="perfiles">perfiles</option><option value="equipos">equipos</option><option value="reservas">reservas</option><option value="incidencias">incidencias</option></select></div>
+          <div class="campo"><label for="aud-accion">Acción (contiene)</label><input id="aud-accion" type="search" maxlength="60" placeholder="p. ej. MODIFICAR_ROL" autocomplete="off"></div>
+          <div class="campo"><label for="aud-desde">Desde</label><input id="aud-desde" type="date"></div>
+          <div class="campo"><label for="aud-hasta">Hasta</label><input id="aud-hasta" type="date"></div>
+        </div>
+        <div class="acciones">
+          <button class="btn-primary" type="submit">Aplicar filtros</button>
+          <button class="btn-secondary" type="button" id="btn-limpiar-auditoria">Limpiar</button>
+        </div>
+      </form>
+
+      <div id="aud-mensaje" class="mensaje-form error" role="alert" hidden></div>
+      <p id="aud-resumen" class="muted" aria-live="polite"></p>
+      <div id="aud-cargando" class="vacio" hidden>Cargando registros…</div>
+      <div id="aud-vacio" class="vacio" hidden>No hay registros de auditoría que coincidan con los filtros.</div>
+      <div class="table-responsive" id="aud-tabla-wrap" hidden>
+        <table class="table-cict">
+          <caption class="sr-only">Registros de auditoría, del más reciente al más antiguo</caption>
+          <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Responsable</th><th scope="col">Acción</th><th scope="col">Tabla afectada</th><th scope="col">Detalles</th></tr></thead>
+          <tbody id="aud-tbody"></tbody>
+        </table>
+      </div>
+      <div class="aud-pie" id="aud-pie" hidden><button class="btn-secondary" type="button" id="btn-mas-auditoria">Cargar más registros</button></div>
+    </div>
+  </section>
+
+  <!-- Mi perfil y derechos RGPD (RNF-12, RI-01) -->
+  <section class="view" id="view-mi-perfil">
+    <div class="panel">
+      <h1 id="mp-titulo" tabindex="-1">Mi perfil y derechos RGPD</h1>
+      <p class="muted">Estos son los datos personales que CICT conserva sobre ti.</p>
+      <div id="mp-mensaje" class="mensaje-form error" role="alert" hidden></div>
+      <div id="mp-cargando" class="vacio" hidden>Cargando tus datos…</div>
+      <dl class="rgpd-datos" id="mp-datos"></dl>
+      <div class="rgpd-derechos">
+        <p><strong>Tus derechos (RGPD)</strong></p>
+        <p class="muted">Tienes derecho de acceso, portabilidad, rectificación, supresión y limitación u oposición al tratamiento. Para rectificar o suprimir datos, contacta con la administración del CICT.</p>
+        <div class="acciones">
+          <button class="btn-primary" type="button" id="btn-descargar-datos">Descargar copia de mis datos (Portabilidad RGPD - RNF-12)</button>
+        </div>
+        <p class="muted" id="mp-estado-descarga" aria-live="polite"></p>
       </div>
     </div>
   </section>
@@ -1174,7 +1255,9 @@ const PERMISOS_POR_ROL = Object.freeze({
   'view-admin-solicitudes':     _roles('administrador'),
   'view-admin-roles':           _roles('administrador'),
   'view-economia':              _roles('administrador', 'responsable_economico'),
-  'view-informes-economicos':   _roles('responsable_economico')   // HU-13 (RNF-08): solo el responsable económico
+  'view-informes-economicos':   _roles('responsable_economico'),  // HU-13 (RNF-08): solo el responsable económico
+  'view-admin-auditoria':       _roles('administrador'),          // RNF-14: visor de auditoría
+  'view-mi-perfil':             _roles(...ROLES_OFICIALES)        // RNF-12: portal RGPD de cualquier usuario autenticado
 });
 
 /** ¿Tiene ese rol permiso sobre la vista según PERMISOS_POR_ROL? Rol desconocido o vista sin mapear => false. */
@@ -2360,6 +2443,255 @@ async function iniciarApp() {
   App.hooksLogout.push(() => {
     turnoConsulta++; equiposInf = []; filasInf = []; claveDatos = null; metaInf = null; ultimoInforme = null;
     $('#inf-tbody').innerHTML = ''; $('#inf-tfoot').innerHTML = ''; ocultarMensajeInf(); mostrarEstado({});
+  });
+})();
+
+// === JS MODULO ALVARO · AUDITORÍA Y RGPD ===
+// Visor de auditoría inalterable (RNF-14) y portal de privacidad / portabilidad RGPD (RNF-12). Dueño: Álvaro.
+(function moduloAlvaroAuditoriaRgpd() {
+  const esAdminAprobado = () => App.perfil?.rol === 'administrador' && App.perfil?.estado_cuenta === 'aprobada';
+  const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const fechaIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const descargarBlob = (contenido, tipo, nombre) => {
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  /* ===================== Visor de auditoría (RNF-14) ===================== */
+  registrarVista('view-admin-auditoria', { roles: ['administrador'], requiereAprobada: true, onEnter: entrarAuditoria });
+
+  const POR_PAGINA = 50;
+  const COLUMNAS_FECHA = ['created_at', 'fecha', 'fecha_hora', 'timestamp'];   // se detecta cuál existe en tu tabla
+  let colFecha = null;
+  let registros = [], total = 0, filtrosActivos = null, turnoAud = 0;
+  const nombres = new Map();                                                   // id de perfil -> { nombre, email }
+
+  const mostrarMensajeAud = (t, tipo = 'error') => { const m = $('#aud-mensaje'); m.textContent = t; m.className = 'mensaje-form ' + tipo; m.hidden = false; };
+  const ocultarMensajeAud = () => { $('#aud-mensaje').hidden = true; };
+
+  function leerFiltros() {
+    const desde = $('#aud-desde').value, hasta = $('#aud-hasta').value;
+    if (desde && hasta && hasta < desde) return { error: 'La fecha "Hasta" no puede ser anterior a la fecha "Desde".' };
+    return {
+      tabla: $('#aud-tabla').value, accion: $('#aud-accion').value.trim(),
+      desde: desde ? new Date(`${desde}T00:00:00`).toISOString() : '',
+      hasta: hasta ? new Date(`${hasta}T23:59:59.999`).toISOString() : ''
+    };
+  }
+
+  function construirConsulta(f, col, desdeFila) {
+    let q = db.from('auditoria').select('*', { count: 'exact' }).order(col, { ascending: false });   // más reciente primero
+    if (f.tabla) q = q.eq('tabla_afectada', f.tabla);
+    if (f.accion) q = q.ilike('accion', '%' + f.accion.replace(/[\\%_]/g, m => '\\' + m) + '%');
+    if (f.desde) q = q.gte(col, f.desde);
+    if (f.hasta) q = q.lte(col, f.hasta);
+    return q.range(desdeFila, desdeFila + POR_PAGINA - 1);
+  }
+
+  async function pedirPagina(f, desdeFila) {
+    const candidatas = colFecha ? [colFecha] : COLUMNAS_FECHA;
+    let ultimoError = null;
+    for (const col of candidatas) {
+      const res = await construirConsulta(f, col, desdeFila);
+      if (!res.error) { colFecha = col; return res; }
+      ultimoError = res.error;
+      if (res.error.code !== '42703' && !/column .* does not exist/i.test(res.error.message || '')) break;   // solo seguimos probando si falta la columna
+    }
+    throw ultimoError;
+  }
+
+  /** Resuelve nombre/email de los perfiles citados (responsable, registro afectado y uuids dentro de los detalles). */
+  async function resolverNombres(filas) {
+    const ids = new Set();
+    for (const r of filas) {
+      if (RE_UUID.test(r.usuario_id || '')) ids.add(r.usuario_id);
+      if (r.tabla_afectada === 'perfiles' && RE_UUID.test(String(r.registro_id || ''))) ids.add(String(r.registro_id));
+      const d = normalizarDetalles(r.detalles);
+      if (d && typeof d === 'object') Object.values(d).forEach(v => { if (typeof v === 'string' && RE_UUID.test(v)) ids.add(v); });
+    }
+    const pendientes = [...ids].filter(id => !nombres.has(id));
+    for (let i = 0; i < pendientes.length; i += 100) {
+      const { data } = await db.from('perfiles').select('id, nombre, email').in('id', pendientes.slice(i, i + 100));
+      (data || []).forEach(p => nombres.set(p.id, { nombre: p.nombre, email: p.email }));
+    }
+    pendientes.forEach(id => { if (!nombres.has(id)) nombres.set(id, null); });
+  }
+
+  const quien = id => { const n = nombres.get(id); return n ? `${n.nombre || '(sin nombre)'} (${n.email || 'sin correo'})` : null; };
+
+  function normalizarDetalles(d) {
+    if (typeof d === 'string') { try { const j = JSON.parse(d); return (j && typeof j === 'object') ? j : d; } catch { return d; } }
+    return d;
+  }
+  const humaniza = k => { const s = String(k).replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+  function valorLegible(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v === 'boolean') return v ? 'Sí' : 'No';
+    if (typeof v === 'string' && RE_UUID.test(v)) { const q = quien(v); return q ? `${esc(q)}` : `<code>${esc(v)}</code>`; }
+    if (typeof v === 'object') { const t = JSON.stringify(v); return esc(t.length > 300 ? t.slice(0, 300) + '…' : t); }
+    return esc(v);
+  }
+  function detallesHtml(d) {
+    d = normalizarDetalles(d);
+    if (d === null || d === undefined || d === '') return '<span class="muted">—</span>';
+    if (typeof d !== 'object') return esc(d);
+    const claves = Object.keys(d);
+    if (!claves.length) return '<span class="muted">—</span>';
+    return `<dl class="aud-det">${claves.map(k => `<dt>${esc(humaniza(k))}</dt><dd>${valorLegible(d[k])}</dd>`).join('')}</dl>`;
+  }
+
+  function fechaExacta(r) {
+    const iso = r[colFecha]; if (!iso) return '—';
+    const d = new Date(iso); if (isNaN(d)) return esc(iso);
+    const local = d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return `${esc(local)}<small>${esc(iso)}</small>`;
+  }
+
+  function renderAuditoria() {
+    $('#aud-cargando').hidden = true;
+    $('#aud-vacio').hidden = registros.length > 0;
+    $('#aud-tabla-wrap').hidden = registros.length === 0;
+    $('#aud-pie').hidden = registros.length >= total;
+    $('#aud-resumen').textContent = total ? `Mostrando ${registros.length} de ${total} registros (del más reciente al más antiguo).` : '';
+    $('#aud-tbody').innerHTML = registros.map(r => {
+      const resp = quien(r.usuario_id);
+      const afectado = r.registro_id ? (r.tabla_afectada === 'perfiles' && quien(String(r.registro_id)) ? quien(String(r.registro_id)) : String(r.registro_id)) : '';
+      return `<tr>
+        <td>${fechaExacta(r)}</td>
+        <td>${resp ? `<strong>${esc(nombres.get(r.usuario_id).nombre || '(sin nombre)')}</strong><small>${esc(nombres.get(r.usuario_id).email || '')}</small>` : `<span class="muted">Usuario desconocido</span><small>${esc(r.usuario_id)}</small>`}</td>
+        <td><code>${esc(r.accion)}</code></td>
+        <td>${esc(r.tabla_afectada)}${afectado ? `<small>Registro: ${esc(afectado)}</small>` : ''}</td>
+        <td>${detallesHtml(r.detalles)}</td></tr>`;
+    }).join('');
+  }
+
+  async function cargarAuditoria({ mas = false } = {}) {
+    if (!esAdminAprobado()) { mostrarAlerta('No tienes permisos para consultar la auditoría.', 'error'); return navigateTo('view-inicio'); }
+    ocultarMensajeAud();
+    const turno = ++turnoAud;
+    let f = filtrosActivos;
+    if (!mas) { f = leerFiltros(); if (f.error) return mostrarMensajeAud(f.error); filtrosActivos = f; registros = []; $('#aud-cargando').hidden = false; $('#aud-vacio').hidden = true; $('#aud-tabla-wrap').hidden = true; $('#aud-pie').hidden = true; }
+    $('#btn-mas-auditoria').disabled = true;
+    try {
+      const res = await pedirPagina(f, mas ? registros.length : 0);
+      if (turno !== turnoAud) return;
+      await resolverNombres(res.data || []);
+      if (turno !== turnoAud) return;
+      registros = mas ? registros.concat(res.data || []) : (res.data || []);
+      total = res.count ?? registros.length;
+      renderAuditoria();
+    } catch (err) {
+      if (turno !== turnoAud) return;
+      console.error('Auditoría:', err);
+      $('#aud-cargando').hidden = true;
+      mostrarMensajeAud(err?.code === '42501' || /permission|policy/i.test(err?.message || '')
+        ? 'No tienes permisos para leer la tabla de auditoría (revisa las políticas RLS).'
+        : 'No se pudo cargar la auditoría: ' + (err?.message || 'error desconocido'));
+    } finally { $('#btn-mas-auditoria').disabled = false; }
+  }
+
+  function entrarAuditoria() {
+    if (!esAdminAprobado()) { mostrarAlerta('No tienes permisos para consultar la auditoría.', 'error'); return navigateTo('view-inicio'); }
+    $('#aud-titulo').focus();
+    cargarAuditoria();
+  }
+
+  $('#form-auditoria').addEventListener('submit', e => { e.preventDefault(); cargarAuditoria(); });
+  $('#btn-limpiar-auditoria').addEventListener('click', () => { $('#form-auditoria').reset(); cargarAuditoria(); });
+  $('#btn-recargar-auditoria').addEventListener('click', () => cargarAuditoria());
+  $('#btn-mas-auditoria').addEventListener('click', () => cargarAuditoria({ mas: true }));
+
+  /* ===================== Mi perfil y portabilidad RGPD (RNF-12) ===================== */
+  registrarVista('view-mi-perfil', { onEnter: entrarMiPerfil });
+
+  let descargando = false;
+  const mostrarMensajeMp = (t, tipo = 'error') => { const m = $('#mp-mensaje'); m.textContent = t; m.className = 'mensaje-form ' + tipo; m.hidden = false; };
+
+  async function leerMiPerfil() {
+    const { data, error } = await db.from('perfiles').select('*').eq('id', App.user.id).single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function entrarMiPerfil() {
+    if (!App.user) return;
+    $('#mp-titulo').focus(); $('#mp-mensaje').hidden = true; $('#mp-estado-descarga').textContent = '';
+    $('#mp-cargando').hidden = false; $('#mp-datos').innerHTML = '';
+    try {
+      const p = await leerMiPerfil();
+      const consentimiento = p.consentimiento_rgpd ? 'Otorgado' : '<span class="rgpd-no">No consta</span>';
+      const filas = [
+        ['Nombre', esc(p.nombre)], ['Correo electrónico', esc(p.email)], ['NIF', esc(p.nif)], ['Vinculación', esc(p.vinculacion)],
+        ['Organización', esc(p.organizacion)], ['Rol', esc(ETIQUETA_ROL[p.rol] || p.rol)], ['Estado de la cuenta', esc(p.estado_cuenta)],
+        ['Fecha de alta', esc(formatearFecha(p.created_at))], ['Consentimiento RGPD', consentimiento]
+      ];
+      $('#mp-datos').innerHTML = filas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v || '—'}</dd>`).join('');
+    } catch (err) {
+      console.error('Mi perfil:', err);
+      mostrarMensajeMp('No se pudieron cargar tus datos: ' + (err?.message || 'error desconocido'));
+    } finally { $('#mp-cargando').hidden = true; }
+  }
+
+  /** Lee todas las filas de una consulta paginando (PostgREST limita cada respuesta). */
+  async function leerTodo(construir) {
+    const TAM = 1000, filas = [];
+    for (let p = 0; p < 100; p++) {
+      const { data, error } = await construir().range(p * TAM, p * TAM + TAM - 1);
+      if (error) throw error;
+      filas.push(...(data || []));
+      if ((data || []).length < TAM) break;
+    }
+    return filas;
+  }
+
+  async function descargarMisDatos() {
+    if (!App.user || descargando) return;
+    descargando = true;
+    const btn = $('#btn-descargar-datos'), estado = $('#mp-estado-descarga');
+    btn.disabled = true; estado.textContent = 'Recopilando tus datos…'; $('#mp-mensaje').hidden = true;
+    try {
+      const uid = App.user.id;
+      const [perfil, reservas, incidencias] = await Promise.all([
+        leerMiPerfil(),
+        leerTodo(() => db.from('reservas').select('*, equipos(codigo, nombre)').eq('usuario_id', uid).order('fecha_inicio', { ascending: false })),
+        leerTodo(() => db.from('incidencias').select('*, equipos(codigo, nombre)').eq('reportador_id', uid).order('created_at', { ascending: false }))
+      ]);
+      const ahora = new Date();
+      const paquete = {
+        metadatos: {
+          formato: 'CICT-portabilidad-datos', version: 1, generado_el: ahora.toISOString(),
+          fundamento: 'Art. 15 y 20 RGPD (derecho de acceso y portabilidad) · RNF-12',
+          responsable_del_tratamiento: 'Monerías Jiménez S.L. - CICT', usuario_id: uid
+        },
+        perfil,
+        reservas,
+        partes_incidencia: incidencias,
+        resumen: { reservas: reservas.length, partes_incidencia: incidencias.length }
+      };
+      descargarBlob(JSON.stringify(paquete, null, 2), 'application/json;charset=utf-8', `mis_datos_cict_${fechaIso(ahora)}.json`);
+      estado.textContent = `Descarga completada: tu perfil, ${reservas.length} ${reservas.length === 1 ? 'reserva' : 'reservas'} y ${incidencias.length} ${incidencias.length === 1 ? 'parte de incidencia' : 'partes de incidencia'}.`;
+      mostrarAlerta('Copia de tus datos descargada.', 'exito', 3500);
+      // RNF-14: la exportación de datos personales queda registrada (mejor esfuerzo; no bloquea la descarga).
+      db.from('auditoria').insert({
+        usuario_id: uid, accion: 'EXPORTAR_DATOS_PERSONALES', tabla_afectada: 'perfiles', registro_id: uid,
+        detalles: { reservas: reservas.length, partes_incidencia: incidencias.length, formato: 'json' }
+      }).then(({ error }) => { if (error) console.warn('No se pudo auditar la exportación RGPD:', error.message); });
+    } catch (err) {
+      console.error('Portabilidad RGPD:', err);
+      estado.textContent = '';
+      mostrarMensajeMp('No se pudo generar la copia de tus datos: ' + (err?.message || 'error desconocido') + '. No se ha descargado nada; inténtalo de nuevo.');
+    } finally { descargando = false; btn.disabled = false; }
+  }
+  $('#btn-descargar-datos').addEventListener('click', descargarMisDatos);
+
+  ACCESOS_INICIO.push(
+    { vista: 'view-admin-auditoria', titulo: 'Auditoría', txt: 'Consulta el registro inalterable de acciones.' },
+    { vista: 'view-mi-perfil', titulo: 'Mi perfil / RGPD', txt: 'Tus datos personales y descarga de tu copia.' }
+  );
+  App.hooksLogout.push(() => {
+    turnoAud++; registros = []; total = 0; filtrosActivos = null; nombres.clear();
+    $('#aud-tbody').innerHTML = ''; $('#mp-datos').innerHTML = ''; $('#mp-estado-descarga').textContent = '';
   });
 })();
 
