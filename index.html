@@ -459,6 +459,32 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 .tec-reactivar input{margin-top:.2rem;flex:none}
 .tec-reactivar:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .tec-dialogo .acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+
+/* HU-14 · Campana de notificaciones (barra superior) y centro de avisos · RF-39 · CU-14 */
+#navbar .nav-top{grid-template-columns:minmax(0,1fr) auto auto}
+#navbar .nav-top:has(.campana[hidden]){grid-template-columns:minmax(0,1fr) auto}
+@media (min-width:1024px){ #navbar .campana{order:3} }
+#navbar .campana{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:transparent;color:#fff;cursor:pointer;transition:background-color .15s,border-color .15s}
+#navbar .campana:hover{background:rgba(255,255,255,.12)}
+#navbar .campana.activo{background:rgba(255,255,255,.18);border-color:#fff}
+#navbar .campana svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 0}
+#navbar .campana-contador{position:absolute;top:-6px;right:-6px;min-width:1.2rem;height:1.2rem;padding:0 .3rem;border:2px solid var(--uco-azul);border-radius:999px;background:var(--danger);color:#fff;font-size:.68rem;font-weight:700;line-height:calc(1.2rem - 4px);text-align:center;font-variant-numeric:tabular-nums}
+#navbar .campana.alerta{border-color:var(--warn);background:rgba(217,119,6,.3)}
+#navbar .campana.alerta .campana-contador{background:var(--warn);color:var(--text)}
+@media (prefers-reduced-motion:no-preference){
+  #navbar .campana.alerta svg{animation:campana-sonar .9s ease-in-out}
+  #navbar .campana.alerta::after{content:'';position:absolute;inset:-4px;border:2px solid var(--warn);border-radius:50%;animation:campana-onda 1.2s ease-out 2;pointer-events:none}
+  @keyframes campana-sonar{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
+  @keyframes campana-onda{from{opacity:.9;transform:scale(.85)}to{opacity:0;transform:scale(1.5)}}
+}
+.notif-filtros{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.9rem}
+.notif-filtros .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.notif-item .titulo{display:block}
+.notif-abrir{display:block;width:100%;padding:.2rem .35rem;border:0;border-radius:var(--r);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.notif-abrir:hover{background:var(--accent-soft)}
+.notif-abrir .sub{display:block}
+.notif-abrir .extracto{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.notif-detalle-msg{margin:.9rem 0 0;white-space:pre-line;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -475,6 +501,11 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
         <small>Sistema de Gestión de Equipamiento Científico (Monerías Jiménez S.L.)</small>
       </span>
     </span>
+    <button type="button" class="campana" id="btn-campana" data-nav="view-notificaciones" data-sesion hidden aria-label="Notificaciones, sin avisos nuevos">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="campana-contador" id="campana-contador" aria-hidden="true" hidden>0</span>
+    </button>
+    <span class="sr-only" id="campana-live" role="status" aria-live="polite"></span>
     <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu"><span aria-hidden="true">☰</span><span class="nav-toggle-txt">Menú</span></button>
     <span class="nav-usuario" id="nav-usuario" data-sesion hidden aria-live="polite"></span>
   </div>
@@ -1165,8 +1196,38 @@ input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);b
 
   <section class="view" id="view-notificaciones">
     <div class="panel">
-      <div class="cabecera"><h1>Avisos</h1><button class="btn sec" id="btn-leer-todas" type="button">Marcar todos como leídos</button></div>
+      <div class="cabecera">
+        <h1>Notificaciones <span class="muted" id="notif-resumen"></span></h1>
+        <button class="btn sec" id="btn-leer-todas" type="button">Marcar todas como leídas</button>
+      </div>
+      <p class="muted">Avisos automáticos sobre tu cuenta, tus reservas y las incidencias. Pulsa un aviso para ver su detalle.</p>
+      <div class="notif-filtros" role="group" aria-label="Filtrar notificaciones">
+        <button type="button" class="btn mini sec" data-filtro="todas" aria-pressed="true">Todas</button>
+        <button type="button" class="btn mini sec" data-filtro="no-leidas" aria-pressed="false">No leídas <span id="notif-filtro-n"></span></button>
+      </div>
       <ul class="registro" id="lista-notificaciones"></ul>
+    </div>
+
+    <div class="modal-overlay" id="notif-detalle" hidden>
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="notif-det-titulo">
+        <div class="modal-header">
+          <h2 id="notif-det-titulo"></h2>
+          <button type="button" class="btn mini sec" id="notif-det-x" aria-label="Cerrar detalle">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="inc-meta">
+            <span class="piloto" id="notif-det-estado"></span>
+            <span class="badge-externo" id="notif-det-tipo"></span>
+            <span class="muted" id="notif-det-fecha"></span>
+          </div>
+          <p class="notif-detalle-msg" id="notif-det-mensaje"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn sec" id="notif-det-leer">Marcar como leída</button>
+          <button type="button" class="btn" id="notif-det-ir" hidden>Ir</button>
+          <button type="button" class="btn sec" id="notif-det-cerrar">Cerrar</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -3775,6 +3836,7 @@ const Adri = {
 // === JS MODULO ISMAEL ===
 // Incidencias, bloqueo de equipos y notificaciones. Dueño: Ismael.
 // HU-11 · RF-22, RF-24, RF-25 · RNF-05, RNF-14 · CU-09, CU-10
+// HU-14 · RF-39, RNF-17, RI-01, RI-06, RI-08, RI-09, RI-12 · CU-14 (centro de notificaciones en tiempo real)
 const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPreseleccionado: null };
 (function moduloIsmael() {
   const VISTA = 'view-reportar-incidencia';
@@ -3790,7 +3852,7 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
   // RNF-08: solo técnicos y administradores operan el panel (el router y el menú usan esta misma regla).
   const VISTA_TEC = 'view-panel-tecnico';
   registrarVista(VISTA_TEC, { roles: ['tecnico', 'administrador'], requiereAprobada: true, onEnter: entrarPanel });
-  registrarVista('view-notificaciones', { onEnter: cargarNotificaciones });
+  registrarVista('view-notificaciones', { onEnter: entrarNotificaciones });
 
   /** CU-10: el personal técnico (y administración) puede bloquear equipos desde el listado. */
   const puedeBloquear = () => ['tecnico', 'administrador'].includes(App.perfil?.rol);
@@ -3813,7 +3875,7 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
   }
 
   App.hooksLogin.push(async () => {
-    await cargarNotificaciones();
+    await iniciarNotificaciones();   // HU-14: suscripción Realtime + carga inicial
     suscribirTabla('incidencias', 'incidencias', () => {
       if (App.vistaActual === VISTA) cargarIncidencias();
       if (App.vistaActual === VISTA_TEC) cargarPartes();
@@ -3824,14 +3886,10 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
       if (App.vistaActual !== VISTA) return;
       await cargarEquipos(); Ismael.rellenarEquipos(); renderActivas();
     });
-    suscribirTabla('notificaciones', 'notificaciones', payload => {
-      if (payload.eventType === 'INSERT') mostrarAlerta(payload.new.titulo || 'Nueva notificación', 'aviso');
-      cargarNotificaciones();
-    }, `usuario_id=eq.${App.user.id}`);
     inyectarBotonFicha();
   });
   App.hooksLogout.push(() => {
-    $('#badge-notif').hidden = true;
+    reiniciarNotificaciones();
     Ismael.equipos = []; Ismael.activas = []; Ismael.equipoPreseleccionado = null;
     partes = []; nombresPerfil = {}; ctxResolver = null;
     const dlg = $('#dlg-resolver'); if (dlg && dlg.open) dlg.close();
@@ -4207,31 +4265,238 @@ const Ismael = { rellenarEquipos: () => {}, equipos: [], activas: [], equipoPres
     }
   });
 
-  /* ----- Notificaciones ----- */
+  /* ----- Notificaciones (HU-14 · RF-39 · CU-14) ----- */
+  // Los avisos los crean los triggers de PostgreSQL (notificaciones_triggers.sql); aquí solo se leen y se marcan.
+  const VISTA_NOTIF = 'view-notificaciones';
+  const NOTIF_MAX = 100;            // avisos que carga el panel
+  const NOTIF_SONDEO_MS = 30000;    // respaldo si Realtime se cae
+  const TIPOS_NOTIF = {
+    cuenta_aprobada:       { etiqueta: 'Cuenta',     vista: 'view-mi-perfil',           destino: 'Mi perfil' },
+    cuenta_rechazada:      { etiqueta: 'Cuenta',     vista: 'view-mi-perfil',           destino: 'Mi perfil' },
+    reserva_creada:        { etiqueta: 'Reserva',    vista: 'view-reservas',            destino: 'Reservas' },
+    reserva_cancelada:     { etiqueta: 'Reserva',    vista: 'view-reservas',            destino: 'Reservas' },
+    reserva_desplazada:    { etiqueta: 'Reserva',    vista: 'view-reservas',            destino: 'Reservas' },
+    incidencia_registrada: { etiqueta: 'Incidencia', vista: VISTA,                      destino: 'Incidencias' },
+    incidencia_actualizada:{ etiqueta: 'Incidencia', vista: VISTA,                      destino: 'Incidencias' },
+    incidencia_cerrada:    { etiqueta: 'Incidencia', vista: VISTA,                      destino: 'Incidencias' },
+    incidencia_nueva:      { etiqueta: 'Incidencia', vista: VISTA_TEC,                  destino: 'Panel técnico' }
+  };
+  const N = { items: [], sinLeer: 0, filtro: 'todas', abierta: null, cargado: false, sondeo: null, aviso: null, recarga: null };
+
+  const infoTipo = n => TIPOS_NOTIF[n.tipo] || { etiqueta: 'Aviso', vista: null, destino: '' };
+  const destinoNotif = n => { const t = infoTipo(n); return t.vista && puedeAcceder(t.vista) ? t : null; };
+
+  /** Contador de la campana (barra superior) y del enlace «Avisos» del menú. */
+  function pintarContador() {
+    const n = N.sinLeer, txt = n > 99 ? '99+' : String(n);
+    const menu = $('#badge-notif'); if (menu) { menu.textContent = txt; menu.hidden = n === 0; }
+    const c = $('#campana-contador'); if (c) { c.textContent = txt; c.hidden = n === 0; }
+    const b = $('#btn-campana');
+    if (b) b.setAttribute('aria-label', n === 0 ? 'Notificaciones, sin avisos nuevos' : `Notificaciones, ${n} sin leer`);
+  }
+
+  /** Alerta visual (campana que suena + resalte del contador) y anuncio para lectores de pantalla. */
+  function alertaVisual(texto) {
+    const b = $('#btn-campana'); if (!b) return;
+    b.classList.remove('alerta'); void b.offsetWidth; b.classList.add('alerta');
+    clearTimeout(N.aviso); N.aviso = setTimeout(() => b.classList.remove('alerta'), 4000);
+    const live = $('#campana-live'); if (live) live.textContent = texto ? `Nueva notificación: ${texto}` : 'Nueva notificación';
+  }
+
   async function cargarNotificaciones() {
     if (!App.user) return;
-    const { data, error } = await db.from('notificaciones').select('*').order('created_at', { ascending: false }).limit(100);
-    if (error) return manejarError(error, 'No se pudieron cargar los avisos');
-    const sinLeer = data.filter(n => !n.leida).length;
-    const badge = $('#badge-notif'); badge.textContent = sinLeer; badge.hidden = sinLeer === 0;
-    const ul = $('#lista-notificaciones');
-    if (!data.length) { ul.innerHTML = '<li class="vacio">No tienes avisos.</li>'; return; }
-    ul.innerHTML = data.map(n => `<li class="notif-item ${n.leida ? '' : 'noleida'}">
+    const uid = App.user.id;
+    const [lista, cuenta] = await Promise.all([
+      db.from('notificaciones').select('*').eq('usuario_id', uid).order('created_at', { ascending: false }).limit(NOTIF_MAX),
+      db.from('notificaciones').select('id', { count: 'exact', head: true }).eq('usuario_id', uid).eq('leida', false)
+    ]);
+    if (!App.user || App.user.id !== uid) return;          // la sesión cambió mientras cargaba
+    if (lista.error) return manejarError(lista.error, 'No se pudieron cargar los avisos');
+    // Avisos que llegaron sin que Realtime los entregara (reconexión, sondeo de respaldo)
+    const previos = new Set(N.items.map(n => n.id));
+    const nuevos = N.cargado ? lista.data.filter(n => !n.leida && !previos.has(n.id)) : [];
+    N.items = lista.data; N.cargado = true;
+    N.sinLeer = cuenta.error ? N.items.filter(n => !n.leida).length : (cuenta.count ?? 0);
+    pintarContador(); renderNotificaciones(); if (N.abierta) pintarDetalle();
+    if (nuevos.length) {
+      alertaVisual(nuevos[0].titulo);
+      mostrarAlerta(nuevos.length === 1 ? (nuevos[0].titulo || 'Nueva notificación') : `Tienes ${nuevos.length} avisos nuevos`, 'aviso');
+    }
+  }
+  function recargarDiferido() { clearTimeout(N.recarga); N.recarga = setTimeout(cargarNotificaciones, 300); }
+
+  /* ----- Realtime (CU-14: la campana se actualiza al instante, sin recargar) ----- */
+  function alCambioNotificacion(payload) {
+    const nueva = payload.new, tipo = payload.eventType;
+    if (tipo === 'INSERT') {
+      if (N.items.some(n => n.id === nueva.id)) return;      // ya cargada por otra vía
+      N.items.unshift(nueva); if (N.items.length > NOTIF_MAX) N.items.pop();
+      if (!nueva.leida) N.sinLeer++;
+      pintarContador();
+      if (!nueva.leida) { alertaVisual(nueva.titulo); mostrarAlerta(nueva.titulo || 'Nueva notificación', 'aviso'); }
+      const ms = payload.commit_timestamp ? Date.now() - new Date(payload.commit_timestamp).getTime() : null;
+      console.info(`[HU-14] Aviso recibido por Realtime${ms !== null ? ` (≈${ms} ms desde el commit; depende del reloj local)` : ''}`);
+    } else if (tipo === 'UPDATE') {
+      const i = N.items.findIndex(n => n.id === nueva.id);
+      if (i === -1) return recargarDiferido();               // fuera de las 100 cargadas: se recalcula el contador
+      const antes = N.items[i]; N.items[i] = { ...antes, ...nueva };
+      if (!antes.leida && nueva.leida) N.sinLeer = Math.max(0, N.sinLeer - 1);
+      else if (antes.leida && !nueva.leida) N.sinLeer++;
+      pintarContador();
+    } else if (tipo === 'DELETE') {
+      const i = N.items.findIndex(n => n.id === payload.old?.id);
+      if (i === -1) return recargarDiferido();
+      if (!N.items[i].leida) N.sinLeer = Math.max(0, N.sinLeer - 1);
+      N.items.splice(i, 1); pintarContador();
+    }
+    if (App.vistaActual === VISTA_NOTIF) renderNotificaciones();
+    if (N.abierta) pintarDetalle();
+  }
+
+  function suscribirNotificaciones() {
+    cancelarSuscripcion('notificaciones');
+    const uid = App.user.id;
+    let primera = true, canal = null;
+    canal = db.channel('rt-notificaciones-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notificaciones', filter: `usuario_id=eq.${uid}` }, alCambioNotificacion)
+      .subscribe(estado => {
+        if (canal && App.canales.notificaciones !== canal) return;   // canal ya retirado (cierre de sesión)
+        if (estado === 'SUBSCRIBED') {
+          pararSondeo();
+          if (!primera) cargarNotificaciones();               // recupera lo ocurrido durante una caída
+          primera = false;
+        } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(estado)) {
+          iniciarSondeo();
+        }
+      });
+    App.canales.notificaciones = canal;
+  }
+  function iniciarSondeo() { if (!N.sondeo) N.sondeo = setInterval(cargarNotificaciones, NOTIF_SONDEO_MS); }
+  function pararSondeo() { clearInterval(N.sondeo); N.sondeo = null; }
+
+  async function iniciarNotificaciones() {
+    reiniciarNotificaciones();
+    if (!App.user) return;
+    suscribirNotificaciones();           // primero suscribir, luego cargar: así no se pierde ningún aviso intermedio
+    await cargarNotificaciones();
+  }
+  function reiniciarNotificaciones() {
+    pararSondeo(); clearTimeout(N.aviso); clearTimeout(N.recarga);
+    cancelarSuscripcion('notificaciones');
+    Object.assign(N, { items: [], sinLeer: 0, filtro: 'todas', abierta: null, cargado: false });
+    const b = $('#btn-campana'); if (b) b.classList.remove('alerta');
+    const live = $('#campana-live'); if (live) live.textContent = '';
+    cerrarDetalle(); pintarContador(); renderNotificaciones();
+  }
+  function entrarNotificaciones() { cerrarDetalle(); renderNotificaciones(); cargarNotificaciones(); }
+
+  /* ----- Panel de avisos ----- */
+  function renderNotificaciones() {
+    const ul = $('#lista-notificaciones'); if (!ul) return;
+    const lista = N.filtro === 'no-leidas' ? N.items.filter(n => !n.leida) : N.items;
+    $('#notif-resumen').textContent = N.sinLeer ? `· ${N.sinLeer} sin leer` : '';
+    $('#notif-filtro-n').textContent = N.sinLeer ? `(${N.sinLeer})` : '';
+    $('#btn-leer-todas').disabled = N.sinLeer === 0;
+    $$('#view-notificaciones [data-filtro]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filtro === N.filtro)));
+    if (!lista.length) {       // CU-14 · Extensión: sin avisos
+      ul.innerHTML = `<li class="vacio">${N.items.length
+        ? 'No tienes avisos sin leer.'
+        : 'No tienes avisos todavía. Aquí aparecerán las notificaciones sobre tu cuenta, tus reservas y las incidencias.'}</li>`;
+      return;
+    }
+    ul.innerHTML = lista.map(n => `<li class="notif-item ${n.leida ? '' : 'noleida'}">
       <span class="piloto ${n.leida ? '' : 'warn'}">${n.leida ? 'leído' : 'nuevo'}</span>
-      <div><div class="titulo">${esc(n.titulo)}</div><div class="sub">${esc(n.mensaje)}</div><div class="sub">${esc(formatearFecha(n.created_at))}</div></div>
-      <div>${n.leida ? '' : `<button class="btn mini sec" data-leer="${esc(n.id)}">Marcar leído</button>`}</div></li>`).join('');
+      <button type="button" class="notif-abrir" data-abrir="${esc(n.id)}">
+        <span class="titulo">${esc(n.titulo)}</span>
+        <span class="sub extracto">${esc(n.mensaje)}</span>
+        <span class="sub">${esc(infoTipo(n).etiqueta)} · ${esc(formatearFecha(n.created_at))}</span>
+      </button>
+      <div>${n.leida ? '' : `<button type="button" class="btn mini sec" data-leer="${esc(n.id)}">Marcar leída</button>`}</div></li>`).join('');
+  }
+
+  async function marcarLeida(id) {
+    if (!App.user) return false;
+    const previo = N.items.find(n => n.id === id);
+    if (!previo || previo.leida) return true;
+    const { data, error } = await db.from('notificaciones').update({ leida: true }).eq('id', id).eq('usuario_id', App.user.id).select('id');
+    if (error) { manejarError(error, 'No se pudo marcar como leído'); return false; }
+    if (!data.length) { mostrarAlerta('No se pudo marcar el aviso como leído.', 'error'); return false; }
+    const actual = N.items.find(n => n.id === id);       // puede haberlo actualizado ya el evento Realtime
+    if (actual && !actual.leida) { actual.leida = true; N.sinLeer = Math.max(0, N.sinLeer - 1); }
+    pintarContador(); renderNotificaciones();
+    return true;
   }
 
   $('#lista-notificaciones').addEventListener('click', async e => {
-    const b = e.target.closest('[data-leer]'); if (!b) return;
-    const { error } = await db.from('notificaciones').update({ leida: true }).eq('id', b.dataset.leer);
-    if (error) return manejarError(error, 'No se pudo marcar como leído');
-    cargarNotificaciones();
+    const leer = e.target.closest('[data-leer]');
+    if (leer) {
+      leer.disabled = true;
+      const id = leer.dataset.leer;
+      if (!(await marcarLeida(id))) { leer.disabled = false; return; }
+      $(`#lista-notificaciones [data-abrir="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
+    const abrir = e.target.closest('[data-abrir]');
+    if (abrir) abrirDetalle(abrir.dataset.abrir);
   });
+
+  $('#view-notificaciones .notif-filtros').addEventListener('click', e => {
+    const b = e.target.closest('[data-filtro]'); if (!b) return;
+    N.filtro = b.dataset.filtro; renderNotificaciones();
+  });
+
   $('#btn-leer-todas').addEventListener('click', async () => {
-    const { error } = await db.from('notificaciones').update({ leida: true }).eq('usuario_id', App.user.id).eq('leida', false);
-    if (error) return manejarError(error, 'No se pudieron marcar los avisos');
-    cargarNotificaciones();
+    if (!App.user || N.sinLeer === 0) return;
+    const btn = $('#btn-leer-todas'); btn.disabled = true;
+    const { data, error } = await db.from('notificaciones').update({ leida: true })
+      .eq('usuario_id', App.user.id).eq('leida', false).select('id');
+    if (error) { renderNotificaciones(); return manejarError(error, 'No se pudieron marcar los avisos'); }
+    N.items.forEach(n => { n.leida = true; }); N.sinLeer = 0;
+    pintarContador(); renderNotificaciones(); if (N.abierta) pintarDetalle();
+    const k = data.length;
+    mostrarAlerta(`${k} ${k === 1 ? 'aviso marcado como leído' : 'avisos marcados como leídos'}.`, 'exito');
+  });
+
+  /* ----- Detalle de un aviso ----- */
+  function abrirDetalle(id) {
+    if (!N.items.some(n => n.id === id)) return;
+    N.abierta = id;
+    pintarDetalle();
+    $('#notif-detalle').hidden = false;
+    $('#notif-det-cerrar').focus();
+  }
+  function pintarDetalle() {
+    const n = N.items.find(x => x.id === N.abierta);
+    if (!n) return cerrarDetalle();
+    const dest = destinoNotif(n);
+    $('#notif-det-titulo').textContent = n.titulo || 'Aviso';
+    $('#notif-det-mensaje').textContent = n.mensaje || '';
+    $('#notif-det-fecha').textContent = formatearFecha(n.created_at);
+    $('#notif-det-tipo').textContent = infoTipo(n).etiqueta;
+    const est = $('#notif-det-estado'); est.className = 'piloto' + (n.leida ? '' : ' warn'); est.textContent = n.leida ? 'leído' : 'nuevo';
+    $('#notif-det-leer').hidden = !!n.leida;
+    const ir = $('#notif-det-ir'); ir.hidden = !dest;
+    if (dest) { ir.textContent = `Ir a ${dest.destino}`; ir.dataset.vista = dest.vista; }
+  }
+  function cerrarDetalle() {
+    const ov = $('#notif-detalle'); if (!ov) return;
+    const id = N.abierta, estabaAbierto = !ov.hidden;
+    N.abierta = null; ov.hidden = true;
+    if (estabaAbierto && id) $(`#lista-notificaciones [data-abrir="${CSS.escape(id)}"]`)?.focus();
+  }
+  $('#notif-det-x').addEventListener('click', cerrarDetalle);
+  $('#notif-det-cerrar').addEventListener('click', cerrarDetalle);
+  $('#notif-detalle').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarDetalle(); });
+  $('#notif-det-leer').addEventListener('click', async () => { if (N.abierta && await marcarLeida(N.abierta)) pintarDetalle(); });
+  $('#notif-det-ir').addEventListener('click', e => { const v = e.currentTarget.dataset.vista; cerrarDetalle(); if (v) navigateTo(v); });
+  $('#notif-detalle').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); return cerrarDetalle(); }
+    if (e.key !== 'Tab') return;
+    const f = $$('button:not([hidden]):not(:disabled)', e.currentTarget);
+    if (!f.length) return;
+    const primero = f[0], ultimo = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
   });
 })();
 
