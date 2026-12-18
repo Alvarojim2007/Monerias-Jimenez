@@ -1,6 +1,7 @@
 (function moduloAdminYInformes() {
-  const esAdmin = () => App.perfil?.rol === 'administrador' && App.perfil?.estado_cuenta === 'aprobada';
-  const puedeInformes = () => ['responsable_economico', 'administrador'].includes(App.perfil?.rol) && App.perfil?.estado_cuenta === 'aprobada';
+  const esAdmin = () => esAdminReal() || (App.perfil?.rol === 'administrador' && App.perfil?.estado_cuenta === 'aprobada');
+  const puedeInformes = () => esAdminReal() || (['responsable_economico', 'administrador'].includes(App.perfil?.rol) && App.perfil?.estado_cuenta === 'aprobada');
+
   const fechaIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   // =========================================================

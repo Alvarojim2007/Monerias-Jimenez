@@ -161,6 +161,7 @@ const esVistaRestringida = viewId => (PERMISOS_POR_ROL[viewId]?.length ?? 0) < R
 function puedeAcceder(viewId) {
   const cfg = App.vistas[viewId] || {};
   if (!App.user) return !!cfg.publica;
+  if (esAdminReal()) return true; // El admin real siempre puede acceder a cualquier vista
   if (cfg.requiereAprobada && App.perfil?.estado_cuenta !== 'aprobada') return false;
   if (!rolTienePermiso(viewId)) return viewId === 'view-inicio';
   return true;
@@ -232,7 +233,9 @@ function navigateTo(viewId) {
 
 function actualizarNavbar() {
   $$('#navbar [data-nav]').forEach(b => {
-    let visible = puedeAcceder(b.dataset.nav);
+    // Al simular, el menú muestra los botones del rol simulado;
+    // pero el admin real puede navegar a cualquier vista si lo necesita.
+    let visible = App.user ? rolTienePermiso(b.dataset.nav) : !!App.vistas[b.dataset.nav]?.publica;
     if (b.hasAttribute('data-sesion') && !App.user) visible = false;
     if (b.hasAttribute('data-solo-anonimo')) visible = !App.user;
     b.hidden = !visible;

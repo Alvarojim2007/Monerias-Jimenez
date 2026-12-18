@@ -13,7 +13,7 @@
   let ctxResolver = null;
   let tokenCarga = 0;
 
-  const puedeGestionar = () => ['tecnico', 'administrador'].includes(App.perfil?.rol);
+  const puedeGestionar = () => esAdminReal() || ['tecnico', 'administrador'].includes(App.perfil?.rol);
 
   registrarVista(VISTA, { requiereAprobada: true, onEnter: entrarIncidencias });
   registrarVista(VISTA_TEC, { requiereAprobada: true, onEnter: entrarPanel });
