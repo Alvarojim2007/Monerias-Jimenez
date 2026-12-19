@@ -1,0 +1,9 @@
+{
+  "name": "cict-pruebas-unitarias",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pruebas unitarias del Sistema de Gestión de Equipos del CICT (sin dependencias, Node.js >= 18)",
+  "scripts": {
+    "test": "node --test"
+  }
+}
