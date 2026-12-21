@@ -310,10 +310,10 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       // Si existe la RPC de auditoría en servidor, la invocamos sin exponer INSERT directo en cliente
-      db.rpc('registrar_exportacion_rgpd', {
+      Promise.resolve(db.rpc('registrar_exportacion_rgpd', {
         p_reservas: reservas.length,
         p_incidencias: incidencias.length
-      }).catch(() => {});
+      })).catch(() => {});
 
       estado.textContent = `Descarga completada: perfil, ${reservas.length} ${plural(reservas.length, 'reserva', 'reservas')} y ${incidencias.length} ${plural(incidencias.length, 'incidencia', 'incidencias')}.`;
       mostrarAlerta('Copia de tus datos descargada.', 'exito', 3500);
